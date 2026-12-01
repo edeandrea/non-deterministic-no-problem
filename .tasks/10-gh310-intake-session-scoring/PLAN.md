@@ -20,6 +20,11 @@ enough either: the session scorer would read agent prompts and their JSON as if 
 ### 1. Read This Plan
 Find the next incomplete task, and read the key decisions and notes left by earlier agents.
 
+**Before starting any task, bring in whatever is new on `main`.** Run `git fetch origin` and merge `origin/main` into
+the branch. Merge rather than rebase, since the branch is pushed. Then check whether anything that came in changes the
+task or a decision recorded here, such as a dependency bump, a renamed class or a new convention in `CLAUDE.md`. If it
+does, say so before starting the task.
+
 ### 2. Understand Your Task
 Read your task file in `.tasks/10-gh310-intake-session-scoring/task-XX-*.md`: Goal, Key Points, Done When.
 
