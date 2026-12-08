@@ -14,7 +14,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-		<quarkus.flow.version>1.4.0</quarkus.flow.version>
+		<quarkus.flow.version>1.5.0</quarkus.flow.version>
 		<quarkus.langchain4j.version>1.15.1</quarkus.langchain4j.version>
 		<quarkus.playwright.version>4.0.0</quarkus.playwright.version>
 		<quarkus.quinoa.version>4.0.0</quarkus.quinoa.version>
