@@ -24,8 +24,8 @@ public class LangfuseExportTestProfile implements QuarkusTestProfile {
 	@Override
 	public Map<String, String> getConfigOverrides() {
 		return Map.ofEntries(
-			Map.entry("quarkus.langfuse.otel.enabled", "true"),
-			Map.entry("quarkus.langfuse.otel.span-filter", "AI_ONLY"),
+			Map.entry("quarkus.ai-telemetry.langfuse.otel.enabled", "true"),
+			Map.entry("quarkus.ai-telemetry.langfuse.otel.span-filter", "AI_ONLY"),
 			Map.entry("quarkus.otel.exporter.otlp.enabled", "true"),
 			Map.entry("quarkus.observability.enabled", "false"),
 			Map.entry("aiscoring.interaction-mode", "normal"),

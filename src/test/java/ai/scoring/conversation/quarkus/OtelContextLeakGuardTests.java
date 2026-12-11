@@ -20,8 +20,7 @@ import ai.scoring.conversation.ConversationContext;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
 
-// The regression test for quarkusio/quarkus#54354 (follow-up spike 3's probe). Once a Quarkus with the fix
-// (quarkusio/quarkus#56805, or its 3.40 backport #57879) passes it without OtelContextLeakGuard, delete the guard.
+// Regression coverage for Quarkus OpenTelemetry context restoration (quarkusio/quarkus#54354).
 @QuarkusTest
 class OtelContextLeakGuardTests {
 	private static final int TASKS_WITH_AN_ID = 32;

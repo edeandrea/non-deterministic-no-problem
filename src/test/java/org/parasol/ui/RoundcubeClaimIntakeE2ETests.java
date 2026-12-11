@@ -26,7 +26,6 @@ import org.parasol.intake.mailbox.MailFolder;
 import org.parasol.testing.mail.GreenMailMailbox;
 import org.parasol.testing.mail.Roundcube;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -36,6 +35,8 @@ import com.microsoft.playwright.options.AriaRole;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The whole demo, end to end: a seeded claimant writes to the claims address from the real Roundcube, the real IMAP IDLE

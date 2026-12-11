@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **"Non-Deterministic? No Problem!"** is a demo application (Parasol Insurance) that shows how to
 test and continuously evaluate non-deterministic AI systems.
 
-It is a **single Quarkus application** (`org.parasol:parasol-app`, Java 25, Quarkus 3.40.1.2) with a React/PatternFly
+It is a **single Quarkus application** (`org.parasol:parasol-app`, Java 25, Quarkus 4.0.2) with a React/PatternFly
 frontend served via Quinoa. There are **no sub-modules** — one `pom.xml` at the root.
 
 The Java source is split into two top-level packages representing two distinct concerns:
@@ -542,9 +542,7 @@ change it on the others or drift detection silently finds no samples** (it retur
 ### Conversation core — `ai.scoring.conversation`
 
 Which work belongs to which conversation, and what happens when one ends. Generic and framework-neutral, ready to
-be extracted: the core depends only on the OTel API/SDK, CDI and JBoss Logging (MicroProfile Context Propagation is the
-`quarkus` sub-package's own dependency; no Quarkus,
-LangChain4j, chat-scope or Flow types). Frameworks feed it through adapters in sub-packages; consumers observe its
+be extracted: the core depends only on the OTel API/SDK, CDI and JBoss Logging. Frameworks feed it through adapters in sub-packages; consumers observe its
 events and never call an adapter. The intake's only link to it is an instance metadata key on its Flow runs (below): no intake class
 imports `ai.scoring`.
 
@@ -554,12 +552,7 @@ imports `ai.scoring`.
   tests see it with Langfuse export off), `ConversationEndedEvent` and `ConversationEvents` (`fireAsync`, logging any
   observer failure).
 - **Adapters:** `chat` (`ConversationalBaggageHandler`, chat scopes) and `flow` (below). The agentic sub-workflows need none.
-- **`quarkus.OtelContextLeakGuard`** — a **temporary** `ThreadContextProvider` (registered in
-  `META-INF/services/org.eclipse.microprofile.context.spi.ThreadContextProvider`) working around quarkusio/quarkus#54354:
-  Quarkus's OTel context-propagation provider leaves a task's context, and its conversation id, on a pool thread.
-  **Delete it, and its services entry, once a Quarkus we're on ships quarkusio/quarkus#56805** (4.0, or the 3.40
-  backport quarkusio/quarkus#57879); `OtelContextLeakGuardTests` passing without it is the signal. It's the one class
-  touching a Quarkus type, which is why it has its own package.
+- Quarkus 4 restores the previous OpenTelemetry context when a propagated task ends. `OtelContextLeakGuardTests` covers both pool threads and inline execution.
 - **The `flow` adapter gives a Flow run its conversation id; the intake has no `ai.scoring` or OTel baggage code** (#232, task 02).
   - **The contract is instance metadata:** a run belongs to a conversation when its instance carries the id under
     `gen_ai.conversation.id`, set between `instance(…)` and `start()`. `ClaimIntakeFlow.newRun(IntakeRun)` is the one place the intake
@@ -582,6 +575,7 @@ imports `ai.scoring`.
     `IntakeLangfuseDeliveryTests` are the guards on the intake side, `FlowConversationAdapterTests` on the adapter's, with a workflow of
     its own.
 - **What else the intake's observability adds** (task 11 of #216):
+  - The LangChain4j 1.25.0 BOM in `pom.xml` restores Flow execution for declarative agents. LangChain4j 1.24 bypasses the registered `WorkflowAgentsBuilder`, so the agents return results without creating the nested workflows or their spans (langchain4j/langchain4j#7421).
   - **Flow types its own agent spans since quarkus-flow 1.4.0** (quarkiverse/quarkus-flow#1122, which replaced this app's reflective `FlowSpanTypingProcessor`): the `workflow.execute` span of a generated agentic workflow is `gen_ai.operation.name=invoke_agent` with `gen_ai.agent.name` from the composite annotation's `name` (falling back to the method name), and the run's own `claim-intake` workflow isn't typed. **The three composite agents' names** (`claims-mailbox-agent`, `claim-extraction-workflow`, `email-router`) are what the agent names were before 1.4.0 and match `flow.workflow.name`; `IntakeSpanPropagationTests` pins that. Flow also types, at runtime (#1141, `quarkus.flow.otel.genai.detect-agent-calls`, on by default), the `task.execute` span of a generated workflow's task that runs a leaf agent (`classifyEmail-0`, …; task names are the `@Agent` method names) as that agent. **Every intake agent, composite and leaf, sets its annotation's `name` to the kebab-case of its class** (`email-classifier-agent`, `claim-summary-agent`, …), so `gen_ai.agent.name` follows one rule; `IntakeArchTests.EVERY_INTAKE_AGENT_IS_NAMED_AFTER_ITS_CLASS` enforces it, and the name changes no task, span or dataset name. The Langfuse-specific part is `ai.scoring.langfuse.otel.LangfuseFlowSpanTypingProcessor`: every `task.execute` (a step, usually plain Java) is a `chain` (`langfuse.observation.type` only; quarkus-langfuse 0.9.1 retains it under `AI_ONLY` without a synthetic GenAI operation name). A leaf-agent task therefore carries both, and **Langfuse shows it as a `CHAIN`**, since the explicit `langfuse.observation.type` wins (`IntakeLangfuseDeliveryTests`); the stamp is made at `onStart`, before Flow's runtime typing, and deciding later would need the SDK's `internal` `ExtendedSpanProcessor.onEnding`.
   - `@MailClientSpan` (an interceptor binding in `org.parasol.intake.observability`, handled by the package-private `MailClientSpanInterceptor`; a parameter marked
     `@SpanAttribute` becomes a span attribute, as the folder does) wraps `ClaimsMailbox`'s IMAP operations (`imap list|find|move|moveOldest|moveWithoutMessageId`) and `IntakeReplySender`'s `deliver`

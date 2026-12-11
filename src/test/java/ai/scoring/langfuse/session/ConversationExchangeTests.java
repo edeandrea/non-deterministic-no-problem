@@ -7,7 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.langfuse.api.model.ObservationV2;
+import io.quarkiverse.aitelemetry.langfuse.api.model.ObservationV2;
 
 import ai.scoring.langfuse.otel.AiServiceAttributes;
 

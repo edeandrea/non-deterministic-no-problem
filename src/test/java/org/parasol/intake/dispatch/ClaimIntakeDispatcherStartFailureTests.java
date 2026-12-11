@@ -26,7 +26,7 @@ import org.parasol.intake.observability.FailureOutcome;
 import org.parasol.intake.observability.IntakeActivities;
 import org.parasol.intake.workflow.ClaimIntakeFlow;
 
-import io.serverlessworkflow.impl.WorkflowInstance;
+import cloud.openworkflow.sdk.impl.WorkflowInstance;
 
 /**
  * A run that throws on its way up must not wedge its sender's queue. The dispatcher registers the run as the sender's

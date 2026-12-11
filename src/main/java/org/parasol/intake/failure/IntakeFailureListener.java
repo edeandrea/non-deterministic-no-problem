@@ -4,16 +4,17 @@ import java.util.concurrent.ExecutorService;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import org.parasol.intake.model.IntakeRun;
 import org.parasol.intake.observability.FailureOutcome;
 import org.parasol.intake.workflow.ClaimIntakeFlow;
-import org.parasol.intake.model.IntakeRun;
 import org.parasol.intake.workflow.ReviewRecoverer;
 import org.parasol.intake.workflow.review.ReviewHandover;
 
 import io.quarkus.logging.Log;
 import io.quarkus.virtual.threads.VirtualThreads;
-import io.serverlessworkflow.impl.lifecycle.WorkflowExecutionListener;
-import io.serverlessworkflow.impl.lifecycle.WorkflowFailedEvent;
+
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowExecutionListener;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowFailedEvent;
 
 /**
  * Handles every faulted intake run, before or after its review wait: a review the run owned is handed to a new run

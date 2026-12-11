@@ -25,12 +25,14 @@ import org.parasol.intake.MissingItem;
 import org.parasol.intake.model.ClaimExtraction;
 import org.parasol.intake.model.IncidentDetails;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import dev.langchain4j.guardrails.JsonExtractorOutputGuardrail;
+
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The extraction workflow end to end against a stubbed model. Stubs match on the last message only (spike Q6), so a
@@ -277,8 +279,8 @@ class ClaimExtractionWorkflowTests {
 
 	private String userMessage(ServeEvent event) {
 		return messages(event).stream()
-			.filter(message -> "user".equals(message.path("role").asText()))
-			.map(message -> message.path("content").asText())
+			.filter(message -> "user".equals(message.path("role").asString()))
+			.map(message -> message.path("content").asString())
 			.findFirst()
 			.orElseThrow();
 	}
@@ -287,12 +289,12 @@ class ClaimExtractionWorkflowTests {
 		var messages = messages(event);
 		return messages.getLast()
 			.path("content")
-			.asText();
+			.asString();
 	}
 
 	private List<String> roles(ServeEvent event) {
 		return messages(event).stream()
-			.map(message -> message.path("role").asText())
+			.map(message -> message.path("role").asString())
 			.toList();
 	}
 

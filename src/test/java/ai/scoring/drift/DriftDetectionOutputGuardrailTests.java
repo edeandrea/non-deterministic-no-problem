@@ -20,19 +20,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.InjectMock;
-import io.quarkus.test.Mock;
-import io.quarkus.test.junit.QuarkusTest;
-
 import ai.scoring.config.InteractionMode;
 import ai.scoring.config.ScoringConfig;
 import ai.scoring.langfuse.evaluation.Evaluator;
-import com.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsCreateRequest;
-import com.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsDeleteRequest;
-import com.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsListRequest;
-import com.langfuse.api.model.CreateDatasetItemRequest;
-import com.langfuse.api.model.CreateDatasetRequest;
-import com.langfuse.api.model.DatasetStatus;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.guardrail.GuardrailRequestParams;
@@ -40,11 +30,22 @@ import dev.langchain4j.guardrail.OutputGuardrailRequest;
 import dev.langchain4j.invocation.InvocationContext;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.FinishReason;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
+import io.quarkiverse.aitelemetry.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsCreateRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsDeleteRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsListRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateDatasetItemRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateDatasetRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.DatasetStatus;
 import io.quarkiverse.langchain4j.guardrails.NoopChatExecutor;
 import io.quarkiverse.langchain4j.runtime.aiservice.NoopChatMemory;
 import io.quarkiverse.langchain4j.testing.evaluation.EvaluationResult;
 import io.quarkiverse.langchain4j.testing.evaluation.EvaluationSample;
-import io.quarkiverse.langfuse.api.LangfuseOperations;
+
+import io.quarkus.test.InjectMock;
+import io.quarkus.test.Mock;
+import io.quarkus.test.junit.QuarkusTest;
+
 import io.smallrye.config.Config;
 import io.smallrye.config.SmallRyeConfig;
 

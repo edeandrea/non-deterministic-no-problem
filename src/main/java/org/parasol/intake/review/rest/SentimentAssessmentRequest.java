@@ -2,8 +2,8 @@ package org.parasol.intake.review.rest;
 
 import jakarta.validation.constraints.NotNull;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * The body of {@code POST /api/db/claims/{id}/sentiment}.

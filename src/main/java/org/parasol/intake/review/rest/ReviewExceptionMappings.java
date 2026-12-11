@@ -21,10 +21,9 @@ import org.parasol.intake.review.ReviewRunNotWaitingException;
 import org.parasol.intake.review.ReviewedFieldsRejectedException;
 import org.parasol.intake.review.SentimentAssessmentFailedException;
 import org.parasol.problem.ProblemDetail;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.exc.ValueInstantiationException;
 
 /**
  * Maps the review domain's exceptions, and this resource's Bean Validation failures, to RFC 9457 Problem Details
@@ -102,7 +101,7 @@ class ReviewExceptionMappings {
 	// A body Jackson can't read (malformed JSON, a bad date, an unknown category or missing item) never reaches Bean
 	// Validation. The original message leaves out the parser's location and source excerpt; when a type's own factory
 	// rejected the value (an unknown category), its message says why
-	static Response unreadableBody(JsonProcessingException exception, UriInfo uriInfo) {
+	static Response unreadableBody(JacksonException exception, UriInfo uriInfo) {
 		var detail = Optional.of(exception)
 			.filter(ValueInstantiationException.class::isInstance)
 			.map(Throwable::getCause)

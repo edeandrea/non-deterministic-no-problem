@@ -20,10 +20,12 @@ import org.parasol.intake.model.EmailType;
 import org.parasol.intake.model.IncidentDetails;
 import org.parasol.intake.model.MatchedClaim;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import dev.langchain4j.guardrails.JsonExtractorOutputGuardrail;
+
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * A failed root invocation leaves none of the Flow runs quarkus-flow generated for it, and no worker thread blocked in

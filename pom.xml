@@ -6,7 +6,6 @@
 	<version>1.0</version>
 	<properties>
 		<archunit.version>1.5.1</archunit.version>
-		<assertj.version>3.27.7</assertj.version>
 		<compiler-plugin.version>3.16.0</compiler-plugin.version>
 		<dependency-plugin.version>3.11.0</dependency-plugin.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
@@ -14,15 +13,14 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-		<quarkus.flow.version>1.4.0</quarkus.flow.version>
-		<quarkus.langchain4j.version>1.15.1</quarkus.langchain4j.version>
+		<quarkus.flow.version>2.0.0-CR1</quarkus.flow.version>
+		<quarkus.langchain4j.version>2.0.0</quarkus.langchain4j.version>
 		<quarkus.playwright.version>4.0.0</quarkus.playwright.version>
-		<quarkus.quinoa.version>4.0.0</quarkus.quinoa.version>
+		<quarkus.quinoa.version>4.0.1</quarkus.quinoa.version>
 		<quarkus.wiremock.version>2.0.0</quarkus.wiremock.version>
 		<quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
 		<quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-		<quarkus.platform.version>3.40.1.2</quarkus.platform.version>
-		<quarkus.langfuse.version>0.9.1</quarkus.langfuse.version>
+		<quarkus.platform.version>4.0.2</quarkus.platform.version>
 		<surefire-plugin.version>3.6.1</surefire-plugin.version>
 	</properties>
 	<dependencyManagement>
@@ -35,30 +33,34 @@
 				<scope>import</scope>
 			</dependency>
 			<dependency>
+				<!-- 1.24 bypasses Flow's workflow builder for declarative agents (langchain4j/langchain4j#7421).
+				     Remove this import once quarkus-langchain4j manages 1.25 or later. -->
+				<groupId>dev.langchain4j</groupId>
+				<artifactId>langchain4j-bom</artifactId>
+				<version>1.25.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
 				<groupId>io.quarkiverse.langchain4j</groupId>
 				<artifactId>quarkus-langchain4j-bom</artifactId>
 				<version>${quarkus.langchain4j.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
-			<!--
-				quarkus-flow ahead of the platform: 1.2.0 fixed quarkiverse/quarkus-flow#1056, #1057 and #1058, 1.3.0
-				fixed #1096 ("End generated agentic workflows when one of their agents throws", #1095), and 1.4.0 types
-				generated agentic workflow spans as GenAI agents itself (#1122, replacing this app's FlowSpanTypingProcessor)
-				and loosens the generated agentic input schema (#1111; input validation stays off for another reason, see
-				quarkus.flow.validation.input in application.yml). Platform 3.40.1.2 still pins 1.1.3
-				(quarkusio/quarkus-platform#2331 moves it to 1.4.0). This BOM comes after quarkus-bom, so its own Quarkus
-				import changes no resolved io.quarkus version. At runtime 1.4.0 moves serverlessworkflow 7.35.3 -> 7.35.4,
-				cloudevents-core 5.0.0 -> 5.1.0, quarkus-jackson-jq 2.6.1 -> 2.6.3 and json-schema-validator 2.0.7 -> 2.0.8,
-				adds quarkus-flow-persistence-spi, and ships a Flow migration (V1.0.1, run by the flow-runtime Flyway
-				configuration). Remove the override and quarkus.flow.version once a platform release pins Flow 1.4.0 or
-				later, not before: on 1.3.x the generated agentic workflows' spans go untyped, which
-				IntakeSpanPropagationTests catches
-			-->
+			<!-- The Quarkus 4 platform BOM leaves Flow version management to the extension BOM.
+			     IntakeSpanPropagationTests covers the generated workflows' span typing and failure handling. -->
 			<dependency>
 				<groupId>io.quarkiverse.flow</groupId>
 				<artifactId>quarkus-flow-bom</artifactId>
 				<version>${quarkus.flow.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>io.quarkiverse.aitelemetry</groupId>
+				<artifactId>quarkus-ai-telemetry-bom</artifactId>
+				<version>0.11.1</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -110,9 +112,8 @@
 			<artifactId>quarkus-flow-opentelemetry</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>io.quarkiverse.langfuse</groupId>
-			<artifactId>quarkus-langfuse</artifactId>
-			<version>${quarkus.langfuse.version}</version>
+			<groupId>io.quarkiverse.aitelemetry</groupId>
+			<artifactId>quarkus-ai-telemetry-langfuse</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>dev.langchain4j</groupId>
@@ -281,7 +282,6 @@
 		<dependency>
 			<groupId>org.assertj</groupId>
 			<artifactId>assertj-core</artifactId>
-			<version>${assertj.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -413,7 +413,8 @@
 				</property>
 			</activation>
 			<properties>
-				<quarkus.package.type>native</quarkus.package.type>
+				<quarkus.native.enabled>true</quarkus.native.enabled>
+				<quarkus.package.jar.enabled>false</quarkus.package.jar.enabled>
 			</properties>
 		</profile>
 		<profile>

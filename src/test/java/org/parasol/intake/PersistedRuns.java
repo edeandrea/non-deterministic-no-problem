@@ -10,10 +10,10 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 
 import org.parasol.intake.workflow.ClaimIntakeFlow;
 
-import io.serverlessworkflow.impl.WorkflowApplication;
-import io.serverlessworkflow.impl.WorkflowDefinition;
-import io.serverlessworkflow.impl.WorkflowInstance;
-import io.serverlessworkflow.impl.persistence.PersistenceInstanceReader;
+import cloud.openworkflow.sdk.impl.WorkflowApplication;
+import cloud.openworkflow.sdk.impl.WorkflowDefinition;
+import cloud.openworkflow.sdk.impl.WorkflowInstance;
+import cloud.openworkflow.sdk.impl.persistence.PersistenceInstanceReader;
 
 /**
  * What quarkus-flow has persisted, read through its public {@link PersistenceInstanceReader}, never its tables

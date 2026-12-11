@@ -14,15 +14,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.parasol.intake.IntakeScenario.Mail;
 import org.parasol.intake.model.EmailType;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
-
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.trace.data.SpanData;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Shared setup of the intake workflow tests. Each subclass carries only {@code @QuarkusTest}: the stubbed models and the

@@ -7,14 +7,15 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.parasol.claim.model.Claim;
 import org.parasol.claim.model.IntakeClaimStatus;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.quarkiverse.langchain4j.guardrails.ToolInputGuardrail;
 import io.quarkiverse.langchain4j.guardrails.ToolInputGuardrailRequest;
 import io.quarkiverse.langchain4j.guardrails.ToolInputGuardrailResult;
+
 import io.quarkus.narayana.jta.QuarkusTransaction;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Refuses an action tool call on a claim whose intake isn't complete. The refusal goes back to the model, which can explain it. A call whose claim id can't be read is refused too.
@@ -57,10 +58,10 @@ public class IntakeCompleteToolInputGuardrail implements ToolInputGuardrail {
 			var id = this.objectMapper.readTree(arguments).path("claimId");
 
 			return Optional.of(id)
-				.filter(node -> node.isIntegralNumber() || node.isTextual())
+				.filter(node -> node.isIntegralNumber() || node.isString())
 				.flatMap(IntakeCompleteToolInputGuardrail::toLong);
 		}
-		catch (JsonProcessingException e) {
+		catch (JacksonException e) {
 			return Optional.empty();
 		}
 	}
@@ -68,7 +69,7 @@ public class IntakeCompleteToolInputGuardrail implements ToolInputGuardrail {
 	// A model may send the id as a string; the tool's own argument parsing accepts that, so the guardrail must too
 	private static Optional<Long> toLong(JsonNode id) {
 		try {
-			return Optional.of(Long.parseLong(id.asText().strip()));
+			return Optional.of(Long.parseLong(id.asString().strip()));
 		}
 		catch (NumberFormatException e) {
 			return Optional.empty();

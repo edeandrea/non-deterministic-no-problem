@@ -19,9 +19,11 @@ import org.parasol.intake.model.IncidentDetails;
 import org.parasol.intake.model.IntakeOutcome;
 import org.parasol.intake.model.MatchedClaim;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
+
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The root agent end to end against a stubbed model: classify, route, and each branch's outcome.
@@ -80,7 +82,7 @@ class ClaimsMailboxAgentTests {
 			.allSatisfy(request -> assertThat(this.stubs.roles(request))
 				.as("a system prompt and one user message: no chat history, no RAG content")
 				.containsExactly("system", "user"))
-			.allSatisfy(request -> assertThat(this.stubs.body(request).path("model").asText()).isEqualTo(ChatStubs.MODEL_NAME));
+			.allSatisfy(request -> assertThat(this.stubs.body(request).path("model").asString()).isEqualTo(ChatStubs.MODEL_NAME));
 		assertThat(this.stubs.countRequestsFor(FOLLOW_UP)).isZero();
 	}
 
@@ -180,7 +182,7 @@ class ClaimsMailboxAgentTests {
 		var tools = this.stubs.body(this.stubs.requestFor(FOLLOW_UP)).path("tools");
 		assertThat(tools)
 			.singleElement()
-			.satisfies(tool -> assertThat(tool.path("function").path("name").asText()).isEqualTo("findClaimStatus"))
+			.satisfies(tool -> assertThat(tool.path("function").path("name").asString()).isEqualTo("findClaimStatus"))
 			.satisfies(tool -> assertThat(tool.path("function").path("parameters").path("properties").isEmpty()).isTrue());
 	}
 

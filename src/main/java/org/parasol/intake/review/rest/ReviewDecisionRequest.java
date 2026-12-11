@@ -16,8 +16,8 @@ import org.parasol.intake.model.ReviewDecision;
 import org.parasol.intake.model.ReviewOutcome;
 import org.parasol.intake.model.ReviewedFields;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * The body of {@code POST /api/db/claims/{id}/review-decision}: the decision, and the claim's fields as the reviewer

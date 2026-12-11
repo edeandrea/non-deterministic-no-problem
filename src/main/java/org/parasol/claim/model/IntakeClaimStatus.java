@@ -2,6 +2,7 @@ package org.parasol.claim.model;
 
 import io.quarkus.qute.TemplateEnum;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
@@ -19,6 +20,7 @@ public enum IntakeClaimStatus {
 
 	private final String label;
 
+	@JsonCreator
 	IntakeClaimStatus(String label) {
 		this.label = label;
 	}

@@ -6,8 +6,8 @@ import java.util.Optional;
 
 import org.parasol.claim.model.CorrespondenceDirection;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * One email of a claim's correspondence, returned by {@code GET /api/db/claims/{id}/correspondence}.

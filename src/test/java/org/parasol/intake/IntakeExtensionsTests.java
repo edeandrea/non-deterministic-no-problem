@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import io.quarkus.arc.Arc;
 import io.quarkus.test.junit.QuarkusTest;
 
-import io.serverlessworkflow.impl.WorkflowApplication;
-import io.serverlessworkflow.impl.persistence.PersistenceInstanceReader;
+import cloud.openworkflow.sdk.impl.WorkflowApplication;
+import cloud.openworkflow.sdk.impl.persistence.PersistenceInstanceReader;
 
 // The app boots with the agentic extension and the four quarkus-flow modules, and Flow's persistence is live (read through its API only)
 @QuarkusTest

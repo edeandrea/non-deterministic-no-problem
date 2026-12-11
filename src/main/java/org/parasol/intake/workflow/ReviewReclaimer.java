@@ -24,7 +24,8 @@ import org.parasol.intake.workflow.review.ReviewHandover;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.virtual.threads.VirtualThreads;
-import io.serverlessworkflow.impl.WorkflowStatus;
+
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 
 /**
  * Gives every review whose run is gone a live run again. A run lives in one instance, so when the application restarts, every claim left in

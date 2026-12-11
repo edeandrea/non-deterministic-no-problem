@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Stubs the OpenAI-compatible chat endpoint for the intake agent tests and reads back what was sent.
@@ -115,8 +115,8 @@ public final class ChatStubs {
 
 	public String userMessage(ServeEvent event) {
 		return messages(event).stream()
-			.filter(message -> "user".equals(message.path("role").asText()))
-			.map(message -> message.path("content").asText())
+			.filter(message -> "user".equals(message.path("role").asString()))
+			.map(message -> message.path("content").asString())
 			.findFirst()
 			.orElse("");
 	}
@@ -124,12 +124,12 @@ public final class ChatStubs {
 	public String lastMessage(ServeEvent event) {
 		return messages(event).getLast()
 			.path("content")
-			.asText();
+			.asString();
 	}
 
 	public List<String> roles(ServeEvent event) {
 		return messages(event).stream()
-			.map(message -> message.path("role").asText())
+			.map(message -> message.path("role").asString())
 			.toList();
 	}
 

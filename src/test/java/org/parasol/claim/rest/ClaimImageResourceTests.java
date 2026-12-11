@@ -21,6 +21,7 @@ import org.parasol.problem.ProblemDetail;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 
+import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 
@@ -79,10 +80,8 @@ class ClaimImageResourceTests {
 			.extract()
 			.jsonPath();
 
-		// Deliberately raw JSON, not getList(".", ClaimImageMetadata.class): the record serializes and deserializes through
-		// the same @JsonNaming, so a round-trip passes even if the keys change (e.g. fileName instead of file_name) and the
-		// UI breaks. Only the raw keys show the wire format. Exactly these snake_case keys: the UI reads them, and the image
-		// bytes are never part of the listing. The typed comparison is in listsImageMetadataOldestFirstWithoutBytes.
+		// The UI reads these snake_case keys. A typed round-trip would also pass if @JsonNaming changed both sides.
+		// Checking the exact keys also catches image bytes appearing in the listing.
 		assertThat(json.getMap("[0]").keySet())
 			.containsExactlyInAnyOrder("id", "kind", "file_name", "content_type", "url");
 	}
@@ -155,8 +154,7 @@ class ClaimImageResourceTests {
 			.statusCode(Status.OK.getStatusCode())
 			.contentType(ContentType.JSON)
 			.extract()
-			.jsonPath()
-			.getList(".", ClaimImageMetadata.class);
+			.as(new TypeRef<List<ClaimImageMetadata>>() {});
 	}
 
 	private static String imageUrl(long claimId, long imageId) {

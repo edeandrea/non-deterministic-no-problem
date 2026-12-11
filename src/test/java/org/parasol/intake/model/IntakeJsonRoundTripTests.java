@@ -15,8 +15,9 @@ import org.parasol.claim.model.ClaimCategory;
 import org.parasol.intake.MissingItem;
 import org.parasol.intake.model.IntakeState.Disposition;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * What Flow persists after every step has to survive the Quarkus {@code ObjectMapper}, which is what Flow serializes with.
@@ -28,11 +29,13 @@ class IntakeJsonRoundTripTests {
 
 	@Test
 	void anIntakeRunRoundTrips() throws Exception {
-		var forEmail = IntakeRun.forEmail("<id@example.com>", "conversation", "jane@example.com", 7L, true, Instant.parse("2026-10-29T10:15:30Z"));
+		var receivedAt = Instant.parse("2026-10-29T10:15:30Z");
+		var forEmail = IntakeRun.forEmail("<id@example.com>", "conversation", "jane@example.com", 7L, true, receivedAt);
 
 		assertRoundTrips(forEmail);
-		assertRoundTrips(IntakeRun.forEmail("<id@example.com>", "conversation", "jane@example.com", null, false, Instant.parse("2026-10-29T10:15:30Z")));
+		assertRoundTrips(IntakeRun.forEmail("<id@example.com>", "conversation", "jane@example.com", null, false, receivedAt));
 		assertRoundTrips(IntakeRun.resumingReview(forEmail, "conversation", 7L));
+		assertRoundTrips(IntakeRun.resumingReply(forEmail.messageId(), forEmail.conversationId(), forEmail.sender(), 7L, receivedAt));
 	}
 
 	@Test

@@ -18,20 +18,20 @@ import org.junit.jupiter.api.Test;
 import org.parasol.intake.IntakeFlowTestBase;
 import org.parasol.intake.IntakeScenario;
 import org.parasol.intake.IntakeScenario.Mail;
-import org.parasol.testing.LangfuseExportTestProfile;
 import org.parasol.intake.StartedRuns;
 import org.parasol.intake.TestSpans;
 import org.parasol.intake.model.ReviewOutcome;
+import org.parasol.testing.LangfuseExportTestProfile;
+
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
+import io.quarkiverse.aitelemetry.langfuse.api.ObservationFilter;
+import io.quarkiverse.aitelemetry.langfuse.api.model.ObservationV2;
 
 import io.quarkus.logging.Log;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
-
-import com.langfuse.api.model.ObservationV2;
-import io.opentelemetry.api.common.AttributeKey;
-import io.opentelemetry.sdk.trace.data.SpanData;
-import io.quarkiverse.langfuse.api.LangfuseOperations;
-import io.quarkiverse.langfuse.api.ObservationFilter;
 
 /**
  * Verifies real Langfuse Dev Services ingestion, not just locally stamped attributes: generated workflows and tasks

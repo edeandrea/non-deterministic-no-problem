@@ -4,16 +4,16 @@ import java.util.Optional;
 
 import jakarta.enterprise.inject.spi.CDI;
 
-import com.langfuse.api.model.DatasetItem;
-import com.langfuse.api.model.DatasetStatus;
+import io.quarkiverse.aitelemetry.langfuse.api.DatasetItemFilter;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
+import io.quarkiverse.aitelemetry.langfuse.api.model.DatasetItem;
+import io.quarkiverse.aitelemetry.langfuse.api.model.DatasetStatus;
+import io.quarkiverse.aitelemetry.langfuse.client.LangfuseNotFoundException;
 import io.quarkiverse.langchain4j.testing.evaluation.EvaluationSample;
 import io.quarkiverse.langchain4j.testing.evaluation.Parameters;
 import io.quarkiverse.langchain4j.testing.evaluation.SampleLoadException;
 import io.quarkiverse.langchain4j.testing.evaluation.SampleLoader;
 import io.quarkiverse.langchain4j.testing.evaluation.Samples;
-import io.quarkiverse.langfuse.api.DatasetItemFilter;
-import io.quarkiverse.langfuse.api.LangfuseOperations;
-import io.quarkiverse.langfuse.client.LangfuseNotFoundException;
 
 public class LangfuseDatasetSampleLoader implements SampleLoader<String> {
 	// Helper to get CDI instance when created via ServiceLoader

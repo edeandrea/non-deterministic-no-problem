@@ -5,8 +5,8 @@ import java.util.Set;
 
 import org.parasol.intake.MissingItem;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * What a claims processor needs to review a claim, returned by {@code GET /api/db/claims/{id}/review}. Kept off

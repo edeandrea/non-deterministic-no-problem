@@ -21,6 +21,7 @@ import org.parasol.problem.ProblemDetail;
 import io.quarkus.panache.mock.PanacheMock;
 import io.quarkus.test.junit.QuarkusTest;
 
+import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
@@ -168,8 +169,7 @@ class ClaimResourceTests {
 			.statusCode(Status.OK.getStatusCode())
 			.contentType(ContentType.JSON)
 			.extract()
-			.jsonPath()
-			.getList(".", ClaimDetails.class);
+			.as(new TypeRef<List<ClaimDetails>>() {});
 	}
 
 	private static ClaimDetails getClaim() {

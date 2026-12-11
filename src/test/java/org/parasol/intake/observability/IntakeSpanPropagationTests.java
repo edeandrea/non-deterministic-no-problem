@@ -24,20 +24,21 @@ import org.parasol.intake.StartedRuns;
 import org.parasol.intake.StartedRuns.StartedRun;
 import org.parasol.intake.TestSpans;
 import org.parasol.intake.model.EmailType;
-import org.parasol.intake.observability.SpanCensus.Kind;
 import org.parasol.intake.model.ReviewOutcome;
+import org.parasol.intake.observability.SpanCensus.Kind;
 import org.parasol.intake.workflow.ClaimIntakeFlow;
 import org.parasol.intake.workflow.review.ReviewDecisionSteps;
 
+import io.quarkus.logging.Log;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
+
 import ai.scoring.langfuse.otel.LangfuseFlowSpanTypingProcessor;
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes.GenAiOperationNameIncubatingValues;
-import io.quarkus.logging.Log;
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.mockito.InjectSpy;
-import io.serverlessworkflow.impl.WorkflowStatus;
 
 /**
  * Does the conversation id a run is created with ({@code ClaimIntakeFlow.newRun}, as instance metadata) reach every span
