@@ -21,26 +21,27 @@ import org.parasol.intake.failure.IntakeFailureHandler;
 import org.parasol.intake.mailbox.ClaimsMailbox;
 import org.parasol.intake.mailbox.EmailReceived;
 import org.parasol.intake.mailbox.InboundEmail;
-import org.parasol.intake.mailbox.MailLoopGuard;
 import org.parasol.intake.mailbox.MailFolder;
+import org.parasol.intake.mailbox.MailLoopGuard;
 import org.parasol.intake.mailbox.SkippedAttachment;
-import org.parasol.intake.observability.IntakeActivities;
+import org.parasol.intake.model.EmailRequeued;
+import org.parasol.intake.model.IntakeRun;
 import org.parasol.intake.observability.EmailOutcome;
 import org.parasol.intake.observability.FailureOutcome;
+import org.parasol.intake.observability.IntakeActivities;
 import org.parasol.intake.observability.IntakeActivity.EmailAccepted;
 import org.parasol.intake.observability.IntakeActivity.EmailHandled;
 import org.parasol.intake.observability.SkippedAttachmentReason;
 import org.parasol.intake.workflow.ClaimIntakeFlow;
-import org.parasol.intake.model.EmailRequeued;
-import org.parasol.intake.model.IntakeRun;
 import org.parasol.intake.workflow.ReviewReclaimer;
 
 import io.quarkus.logging.Log;
 import io.quarkus.virtual.threads.VirtualThreads;
-import io.serverlessworkflow.impl.WorkflowStatus;
-import io.serverlessworkflow.impl.lifecycle.TaskStartedEvent;
-import io.serverlessworkflow.impl.lifecycle.WorkflowExecutionListener;
-import io.serverlessworkflow.impl.lifecycle.WorkflowStatusEvent;
+
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
+import cloud.openworkflow.sdk.impl.lifecycle.TaskStartedEvent;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowExecutionListener;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowStatusEvent;
 import io.smallrye.mutiny.Uni;
 
 /**

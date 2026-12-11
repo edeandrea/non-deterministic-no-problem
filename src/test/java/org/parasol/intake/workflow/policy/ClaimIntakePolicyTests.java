@@ -10,6 +10,8 @@ import org.parasol.intake.IntakeScenario.Mail;
 
 import io.quarkus.test.junit.QuarkusTest;
 
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
+
 /**
  * The policy-number rules, for new claims and for updates.
  */
@@ -107,7 +109,7 @@ class ClaimIntakePolicyTests extends IntakeFlowTestBase {
 			.returns("Pending Review", c -> c.status)
 			.returns(before.body, c -> c.body);
 		assertThat(this.scenario.intake(created.claim().id).orElseThrow().reviewRunId).isEqualTo(run.id());
-		assertThat(run.status()).isEqualTo(io.serverlessworkflow.impl.WorkflowStatus.WAITING);
+		assertThat(run.status()).isEqualTo(WorkflowStatus.WAITING);
 	}
 
 	@Test

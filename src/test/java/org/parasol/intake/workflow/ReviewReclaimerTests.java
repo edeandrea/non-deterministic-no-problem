@@ -13,8 +13,8 @@ import org.parasol.intake.IntakeScenario;
 import org.parasol.intake.model.ReviewOutcome;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.serverlessworkflow.impl.WorkflowInstance;
-import io.serverlessworkflow.impl.WorkflowStatus;
+
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 
 /**
  * The restarted application gives a review whose run is gone a new run. The run that's gone is simulated by canceling the real one: the claim still names it.

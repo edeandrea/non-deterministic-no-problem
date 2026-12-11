@@ -10,8 +10,9 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The two Grafana dashboards the app provisions in dev ({@code META-INF/grafana}) and on the cluster. Plain JUnit: nothing here boots the app.
@@ -19,7 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 class GrafanaDashboardTests {
 	private static final String INTAKE = "grafana-dashboard-claim-intake.json";
 	private static final String AI = "grafana-dashboard-ai.json";
-	private static final ObjectMapper MAPPER = new ObjectMapper();
+	private static final ObjectMapper MAPPER = new JsonMapper();
 
 	@Test
 	void everyIntakeMeterIsChartedOnTheIntakeDashboard() throws IOException {
@@ -46,7 +47,7 @@ class GrafanaDashboardTests {
 				panel.path("targets").forEach(target -> datasources.add(target.path("datasource")));
 			});
 
-			assertThat(datasources).as(file).isNotEmpty().allSatisfy(datasource -> assertThat(datasource.path("uid").asText()).isEqualTo("prometheus"));
+			assertThat(datasources).as(file).isNotEmpty().allSatisfy(datasource -> assertThat(datasource.path("uid").asString()).isEqualTo("prometheus"));
 		}
 	}
 
@@ -66,8 +67,8 @@ class GrafanaDashboardTests {
 		var intake = load(INTAKE);
 		var ai = load(AI);
 
-		assertThat(intake.path("uid").asText()).isEqualTo("parasol-claim-intake");
-		assertThat(ai.path("uid").asText()).isEqualTo("parasol-ai");
+		assertThat(intake.path("uid").asString()).isEqualTo("parasol-claim-intake");
+		assertThat(ai.path("uid").asString()).isEqualTo("parasol-ai");
 		assertThat(urls(ai)).anyMatch(url -> url.startsWith("/d/parasol-claim-intake"));
 		assertThat(urls(intake)).anyMatch(url -> url.startsWith("/d/parasol-ai?") && url.contains("var-ai_service=ClaimSummaryAgent"));
 	}
@@ -82,15 +83,15 @@ class GrafanaDashboardTests {
 	}
 
 	private static List<String> urls(JsonNode dashboard) {
-		return stream(dashboard.path("links")).map(link -> link.path("url").asText()).toList();
+		return stream(dashboard.path("links")).map(link -> link.path("url").asString()).toList();
 	}
 
 	private static List<String> queries(JsonNode dashboard) {
-		return panels(dashboard).flatMap(panel -> stream(panel.path("targets"))).map(target -> target.path("expr").asText()).toList();
+		return panels(dashboard).flatMap(panel -> stream(panel.path("targets"))).map(target -> target.path("expr").asString()).toList();
 	}
 
 	private static Stream<JsonNode> panels(JsonNode dashboard) {
-		return stream(dashboard.path("panels")).filter(panel -> !panel.path("type").asText().equals("row"));
+		return stream(dashboard.path("panels")).filter(panel -> !panel.path("type").asString().equals("row"));
 	}
 
 	private static Stream<JsonNode> stream(JsonNode array) {

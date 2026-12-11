@@ -7,13 +7,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import ai.scoring.conversation.ConversationContext;
-import io.serverlessworkflow.impl.WorkflowInstanceData;
-import io.serverlessworkflow.impl.lifecycle.WorkflowCancelledEvent;
-import io.serverlessworkflow.impl.lifecycle.WorkflowCompletedEvent;
-import io.serverlessworkflow.impl.lifecycle.WorkflowEvent;
-import io.serverlessworkflow.impl.lifecycle.WorkflowExecutionListener;
-import io.serverlessworkflow.impl.lifecycle.WorkflowFailedEvent;
-import io.serverlessworkflow.impl.lifecycle.WorkflowStartedEvent;
+import cloud.openworkflow.sdk.impl.WorkflowInstanceData;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowCancelledEvent;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowCompletedEvent;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowEvent;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowExecutionListener;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowFailedEvent;
+import cloud.openworkflow.sdk.impl.lifecycle.WorkflowStartedEvent;
 
 /**
  * The Flow adapter of the conversation core: gives every span of a workflow run its conversation id, with no code in the

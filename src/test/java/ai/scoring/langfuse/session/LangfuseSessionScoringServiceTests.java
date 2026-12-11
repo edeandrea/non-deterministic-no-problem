@@ -24,20 +24,20 @@ import org.junit.jupiter.api.Test;
 import org.parasol.chat.model.ClaimBotQuery;
 import org.parasol.testing.LangfuseExportTestProfile;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
-
-import ai.scoring.langfuse.config.LangfuseConfig;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
-import com.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsListRequest;
-import com.langfuse.api.model.Dataset;
-import com.langfuse.api.model.ScoreSubjectSessionV31;
-import com.langfuse.api.observations.ObservationsApi.APIObservationsGetManyRequest;
-import com.langfuse.api.scores.ScoresApi.APIScoresGetManyRequest;
+import ai.scoring.langfuse.config.LangfuseConfig;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
+import io.quarkiverse.aitelemetry.langfuse.api.datasetItems.DatasetItemsApi.APIDatasetItemsListRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.Dataset;
+import io.quarkiverse.aitelemetry.langfuse.api.model.ScoreSubjectSessionV31;
+import io.quarkiverse.aitelemetry.langfuse.api.observations.ObservationsApi.APIObservationsGetManyRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.scores.ScoresApi.APIScoresGetManyRequest;
 import io.quarkiverse.langchain4j.chatscopes.ChatScopeEnded;
 import io.quarkiverse.langchain4j.chatscopes.LocalChatRoutes;
-import io.quarkiverse.langfuse.api.LangfuseOperations;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 
 @QuarkusTest
 @TestProfile(LangfuseExportTestProfile.class)

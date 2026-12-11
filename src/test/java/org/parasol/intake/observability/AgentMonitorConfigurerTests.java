@@ -11,7 +11,7 @@ import org.parasol.intake.IntakeFlowTestBase;
 // import org.parasol.intake.agent.ClaimsMailboxAgent;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor;
+import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
 
 /**
  * Two things that would otherwise grow or cost without anyone noticing: the agent monitor keeps nothing outside dev mode,

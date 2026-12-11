@@ -54,10 +54,10 @@ public class UiTestProfile implements QuarkusTestProfile {
 	);
 
 	private static final Map<String, String> NO_LANGFUSE = Map.of(
-		"quarkus.langfuse.devservices.enabled", "false",
-		"quarkus.langfuse.base-url", "http://localhost:0",
-		"quarkus.langfuse.public-key", "changeme",
-		"quarkus.langfuse.secret-key", "changeme"
+		"quarkus.ai-telemetry.langfuse.devservices.enabled", "false",
+		"quarkus.ai-telemetry.langfuse.base-url", "http://localhost:0",
+		"quarkus.ai-telemetry.langfuse.public-key", "changeme",
+		"quarkus.ai-telemetry.langfuse.secret-key", "changeme"
 	);
 
 	@Override

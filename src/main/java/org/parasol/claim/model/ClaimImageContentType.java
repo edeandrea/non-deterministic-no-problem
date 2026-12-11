@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
@@ -25,6 +26,7 @@ public enum ClaimImageContentType {
 	private final String mediaType;
 	private final Set<String> acceptedMediaTypes;
 
+	@JsonCreator
 	ClaimImageContentType(String mediaType, String... aliases) {
 		this.mediaType = mediaType;
 		this.acceptedMediaTypes = Stream.concat(Stream.of(mediaType), Stream.of(aliases))

@@ -16,10 +16,12 @@ import org.parasol.intake.model.ClaimResolution;
 import org.parasol.intake.model.ClaimResolution.Kind;
 import org.parasol.intake.model.PendingClaim;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import dev.langchain4j.model.output.structured.Description;
+
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.ObjectMapper;
 
 @QuarkusTest
 class ClaimResolverTests {

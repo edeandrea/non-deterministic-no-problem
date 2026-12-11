@@ -44,15 +44,16 @@
     observability:
       lgtm:
         enabled: false
-    langfuse:
-      base-url: https://langfuse-web-papp.apps.cluster-4ncrc.dyn.redhatworkshops.io
-      public-key: pk-lf-b30687d2-4eb0-471b-a45d-38abe41b6a10
-      secret-key: sk-lf-fef063e9-0806-49cb-b0fd-cfabdb2f9d04
-      log-requests: true
-      log-responses: true
-      pretty-print: true
-      devservices:
-        enabled: false
+    ai-telemetry:
+      langfuse:
+        base-url: https://langfuse-web-papp.apps.cluster-4ncrc.dyn.redhatworkshops.io
+        devservices:
+          enabled: false
+        log-requests: true
+        log-responses: true
+        pretty-print: true
+        public-key: pk-lf-b30687d2-4eb0-471b-a45d-38abe41b6a10
+        secret-key: sk-lf-fef063e9-0806-49cb-b0fd-cfabdb2f9d04
 
 quarkus:
   transaction-manager:
@@ -84,9 +85,6 @@ quarkus:
         # vehicle" is not "SINGLE_VEHICLE"). The flag can't be scoped to the hand-authored ClaimIntakeFlow, whose own
         # IntakeRun input is unaffected. Re-enable once a released Flow honors @JsonValue (quarkiverse/quarkus-flow#1180, PR #1181)
         enabled: false
-
-  langfuse:
-    environment: dev
 
   # Default LangChain4j configuration
   # Every named model is pinned to openai here, unconditionally, not just under the default profile: once
@@ -290,6 +288,9 @@ quarkus:
   # REST Clients
   rest-client:
     follow-redirects: true
+  ai-telemetry:
+    langfuse:
+      environment: dev
 
 parasol:
   # The sign-off on every customer email. No @ConfigMapping reads these: GenerateEmailService.EMAIL_ENDING, the
@@ -450,11 +451,6 @@ parasol:
 # Dev and test modes config
 '%dev,test':
   quarkus:
-    langfuse:
-      log-requests: true
-      log-responses: true
-      pretty-print: true
-
     log:
       category:
         'org.parasol':
@@ -467,6 +463,11 @@ parasol:
           level: DEBUG
       console:
         level: DEBUG
+    ai-telemetry:
+      langfuse:
+        log-requests: true
+        log-responses: true
+        pretty-print: true
 
 # test mode config
 #
@@ -496,11 +497,6 @@ parasol:
     compose:
       devservices:
         profiles: ""
-
-    # Build-time: removes only the span processor that exports to Langfuse. The SDK, the dev service and LangfuseOperations stay
-    langfuse:
-      otel:
-        enabled: false
 
     otel:
       exporter:
@@ -554,6 +550,10 @@ parasol:
           api-key: changeme
         judge:
           api-key: changeme
+    ai-telemetry:
+      langfuse:
+        otel:
+          enabled: false
 
   # Only the watcher tests turn the intake on
   parasol:

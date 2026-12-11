@@ -21,7 +21,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.parasol.intake.model.IntakeRun;
 import org.parasol.intake.model.IntakeState;
 import org.parasol.intake.model.ReviewDecided;
-import org.parasol.intake.model.ReviewOutcome;
 import org.parasol.intake.workflow.mail.FileEmailStep;
 import org.parasol.intake.workflow.mail.ReplySteps;
 import org.parasol.intake.workflow.outcome.ApplyOutcomeStep;
@@ -29,14 +28,14 @@ import org.parasol.intake.workflow.policy.PolicyCheckStep;
 import org.parasol.intake.workflow.review.AfterDecision;
 import org.parasol.intake.workflow.review.ReviewDecisionSteps;
 
+import cloud.openworkflow.sdk.api.types.FlowDirectiveEnum;
+import cloud.openworkflow.sdk.api.types.Workflow;
+import cloud.openworkflow.sdk.impl.WorkflowContextData;
+import cloud.openworkflow.sdk.impl.WorkflowInstance;
 import io.quarkiverse.flow.Flow;
 import io.quarkiverse.flow.dsl.FuncCallStep;
 import io.quarkiverse.flow.dsl.FuncTryTaskBuilder;
 import io.quarkiverse.flow.dsl.types.ContextFunction;
-import io.serverlessworkflow.api.types.FlowDirectiveEnum;
-import io.serverlessworkflow.api.types.Workflow;
-import io.serverlessworkflow.impl.WorkflowContextData;
-import io.serverlessworkflow.impl.WorkflowInstance;
 
 /**
  * The email claim intake, start to finish. It's the only place with side effects: every step is a call into a

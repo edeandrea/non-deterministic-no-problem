@@ -2,8 +2,8 @@ package org.parasol.claim.rest;
 
 import org.parasol.claim.model.ClaimImageKind;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * Image metadata returned by {@code GET /api/db/claims/{id}/images}. It never carries the image bytes.

@@ -11,7 +11,8 @@ import org.parasol.intake.IntakeScenario.Mail;
 import org.parasol.intake.mailbox.MailFolder;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.serverlessworkflow.impl.WorkflowStatus;
+
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 
 /**
  * What the restarted application does with an email the dead one left in the processing folder, one test per row of how far its run got. The state is built

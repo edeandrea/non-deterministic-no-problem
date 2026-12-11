@@ -10,7 +10,7 @@ import java.sql.Connection;
 
 import jakarta.persistence.EntityManager;
 
-import org.hibernate.query.QueryProducer;
+import org.hibernate.SharedSessionContract;
 
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -45,7 +45,7 @@ class FlowBoundaryArchTests {
 		.resideOutsideOfPackage("org.parasol.claim..")
 		.should()
 		.callMethodWhere(target(nameStartingWith("createNative"))
-			.and(target(owner(assignableTo(EntityManager.class).or(assignableTo(QueryProducer.class))))))
+			.and(target(owner(assignableTo(EntityManager.class).or(assignableTo(SharedSessionContract.class))))))
 		.orShould()
 		.callMethodWhere(target(owner(assignableTo(Connection.class))))
 		.because("native SQL outside the claim domain could only be reading a table this application doesn't own, such as Flow's, which "

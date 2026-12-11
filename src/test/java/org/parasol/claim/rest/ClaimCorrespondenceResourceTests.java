@@ -24,6 +24,7 @@ import org.parasol.problem.ProblemDetail;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 
+import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 
 // Not @TestTransaction, for the reason ClaimImageResourceTests gives: the endpoint runs over HTTP in its own transaction, so
@@ -153,8 +154,7 @@ class ClaimCorrespondenceResourceTests {
 			.statusCode(Status.OK.getStatusCode())
 			.contentType(ContentType.JSON)
 			.extract()
-			.jsonPath()
-			.getList(".", CorrespondenceMessage.class);
+			.as(new TypeRef<List<CorrespondenceMessage>>() {});
 	}
 
 	private static ClaimCorrespondence inbound(Claim claim, String messageId, String subject, String text, String receivedAt) {

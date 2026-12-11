@@ -5,8 +5,8 @@ import java.time.LocalTime;
 
 import org.parasol.claim.model.ClaimCategory;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * A claim as returned by {@code GET /api/db/claims} and {@code GET /api/db/claims/{id}}. JSON is snake_case; null

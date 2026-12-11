@@ -82,7 +82,7 @@ class ClaimImageSeeder {
 	SeedResult seed(List<SeedImage> seedImages) {
 		// Application instances booting together would each find an image missing and insert it. The lock is held until this transaction ends, so
 		// the second one waits, then finds the images the first inserted
-		this.entityManager.createNativeQuery("select 1 from (select pg_advisory_xact_lock(:key)) as locked")
+		this.entityManager.createNativeQuery("select 1 from (select pg_advisory_xact_lock(:key)) as locked", Integer.class)
 			.setParameter("key", SEED_LOCK_KEY)
 			.getSingleResult();
 

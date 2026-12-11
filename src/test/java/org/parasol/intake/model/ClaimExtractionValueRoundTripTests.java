@@ -10,8 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.parasol.claim.model.ClaimCategory;
 import org.parasol.intake.MissingItem;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Flow persists step data and the agentic scope with the Quarkus {@code ObjectMapper}, so every extraction value must

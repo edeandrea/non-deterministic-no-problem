@@ -1,7 +1,7 @@
 package org.parasol.intake.review.rest;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
 
 /**
  * A claim's new sentiment, returned by {@code POST /api/db/claims/{id}/sentiment}. It's already stored on the

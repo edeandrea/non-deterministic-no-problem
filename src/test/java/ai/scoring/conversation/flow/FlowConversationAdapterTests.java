@@ -24,13 +24,13 @@ import org.junit.jupiter.api.Test;
 import io.quarkus.test.junit.QuarkusTest;
 
 import ai.scoring.conversation.ConversationContext;
+import cloud.openworkflow.sdk.common.ServicePriority;
+import cloud.openworkflow.sdk.impl.WorkflowApplication;
+import cloud.openworkflow.sdk.impl.WorkflowInstance;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.sdk.trace.ReadableSpan;
-import io.serverlessworkflow.impl.ServicePriority;
-import io.serverlessworkflow.impl.WorkflowApplication;
-import io.serverlessworkflow.impl.WorkflowInstance;
 
 /**
  * The Flow adapter on a workflow of the test's own, so nothing here depends on the application: a run whose instance

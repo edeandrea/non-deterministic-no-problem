@@ -19,7 +19,6 @@ import org.parasol.intake.ChatStubs;
 import org.parasol.intake.IntakeScenario;
 import org.parasol.intake.IntakeScenario.Mail;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -31,6 +30,8 @@ import com.microsoft.playwright.options.AriaRole;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The review panel on the claim detail page, against the Compose GreenMail, a real {@code ClaimIntakeFlow} run and a

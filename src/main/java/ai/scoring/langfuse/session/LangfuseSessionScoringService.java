@@ -10,23 +10,24 @@ import java.util.stream.Collectors;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
+import ai.scoring.evaluation.SessionScoringService;
+import ai.scoring.langfuse.config.LangfuseConfig;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.Tracer;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseApiException;
+import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
+import io.quarkiverse.aitelemetry.langfuse.api.ObservationFilter;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateDatasetItemRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateDatasetRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateScoreRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.model.CreateScoreValue;
+import io.quarkiverse.aitelemetry.langfuse.api.model.ObservationV2;
+import io.quarkiverse.aitelemetry.langfuse.api.model.ScoreDataType;
+import io.quarkiverse.aitelemetry.langfuse.client.LangfuseNotFoundException;
+
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.ShutdownEvent;
 
-import ai.scoring.evaluation.SessionScoringService;
-import ai.scoring.langfuse.config.LangfuseConfig;
-import com.langfuse.api.LangfuseApiException;
-import com.langfuse.api.model.CreateDatasetItemRequest;
-import com.langfuse.api.model.CreateDatasetRequest;
-import com.langfuse.api.model.CreateScoreRequest;
-import com.langfuse.api.model.CreateScoreValue;
-import com.langfuse.api.model.ObservationV2;
-import com.langfuse.api.model.ScoreDataType;
-import io.opentelemetry.api.trace.SpanKind;
-import io.opentelemetry.api.trace.Tracer;
-import io.quarkiverse.langfuse.api.LangfuseOperations;
-import io.quarkiverse.langfuse.api.ObservationFilter;
-import io.quarkiverse.langfuse.client.LangfuseNotFoundException;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.TimeoutException;
 import io.smallrye.mutiny.Uni;

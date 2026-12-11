@@ -3,15 +3,15 @@ package ai.scoring.conversation.flow;
 import jakarta.enterprise.inject.spi.CDI;
 
 import ai.scoring.conversation.ConversationContext;
-import io.serverlessworkflow.impl.executors.CallableTask;
-import io.serverlessworkflow.impl.executors.CallableTaskProxyBuilder;
+import cloud.openworkflow.sdk.impl.executors.CallableTask;
+import cloud.openworkflow.sdk.impl.executors.CallableTaskProxyBuilder;
 
 /**
  * Makes a run's conversation id current, as baggage, while a call task's body runs. See
  * {@link FlowConversationListener} for the contract; a run without a conversation id is passed straight through.
  * <p>
  * Not a CDI bean: Flow loads it with {@code ServiceLoader}, from
- * {@code META-INF/services/io.serverlessworkflow.impl.executors.CallableTaskProxyBuilder}. That is why it looks the
+ * {@code META-INF/services/cloud.openworkflow.sdk.impl.executors.CallableTaskProxyBuilder}. That is why it looks the
  * {@link ConversationContext} up, when a task of a run that has a conversation id is called.
  * <p>
  * <b>Its priority must stay below 100</b>, the priority of quarkus-flow-opentelemetry's {@code OTelTaskSpanProxy}

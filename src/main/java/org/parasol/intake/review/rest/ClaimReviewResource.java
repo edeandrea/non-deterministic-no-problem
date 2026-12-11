@@ -26,9 +26,8 @@ import org.parasol.intake.MissingItem;
 import org.parasol.intake.model.ClaimIntakeState;
 import org.parasol.intake.review.ClaimReviewService;
 import org.parasol.intake.review.ClaimSentimentReassessor;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
  * A claim's review: the state a claims processor needs for the review panel, and the decision endpoint. A missing claim
@@ -118,8 +117,8 @@ class ClaimReviewResource {
 	@ServerExceptionMapper
 	Response mapUnreadableBody(WebApplicationException exception, UriInfo uriInfo) {
 		return Optional.ofNullable(exception.getCause())
-			.filter(JsonProcessingException.class::isInstance)
-			.map(JsonProcessingException.class::cast)
+			.filter(JacksonException.class::isInstance)
+			.map(JacksonException.class::cast)
 			.map(cause -> ReviewExceptionMappings.unreadableBody(cause, uriInfo))
 			.orElseGet(exception::getResponse);
 	}

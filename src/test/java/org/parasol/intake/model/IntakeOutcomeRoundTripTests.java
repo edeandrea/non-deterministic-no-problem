@@ -19,8 +19,8 @@ import org.parasol.intake.model.IntakeOutcome.StatusReply;
 
 import io.quarkus.test.junit.QuarkusTest;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Flow persists step data and the agentic scope with the Quarkus {@code ObjectMapper}, so the triage values must survive
@@ -48,7 +48,7 @@ class IntakeOutcomeRoundTripTests {
 	}
 
 	@Test
-	void aMatchedClaimAndNoneRoundTripAsTwoStrings() throws JsonProcessingException {
+	void aMatchedClaimAndNoneRoundTripAsTwoStrings() {
 		var matched = MatchedClaim.of("CLM01000000", "Pending Review");
 
 		assertThat(roundTrip(matched, MatchedClaim.class))
@@ -72,7 +72,7 @@ class IntakeOutcomeRoundTripTests {
 		try {
 			return this.objectMapper.readValue(this.objectMapper.writeValueAsString(value), type);
 		}
-		catch (JsonProcessingException e) {
+		catch (JacksonException e) {
 			throw new AssertionError("Couldn't round-trip " + value, e);
 		}
 	}

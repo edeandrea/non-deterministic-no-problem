@@ -120,9 +120,9 @@ class ClaimTests {
 			assertThatThrownBy(() ->
 				QuarkusTransaction.requiringNew().run(() ->
 					Claim.getEntityManager()
-						.createNativeQuery("INSERT INTO claims(id, claim_number, client_name) VALUES (-1, :number, 'Duplicate')")
+						.createNativeStatement("INSERT INTO claims(id, claim_number, client_name) VALUES (-1, :number, 'Duplicate')")
 						.setParameter("number", seededNumber)
-						.executeUpdate()
+						.execute()
 				)
 			)
 				.rootCause()
@@ -159,9 +159,9 @@ class ClaimTests {
 			QuarkusTransaction.requiringNew().run(() -> {
 				if (!originalNumber.equals(storedClaimNumber(1L))) {
 					Claim.getEntityManager()
-						.createNativeQuery("UPDATE claims SET claim_number = :original WHERE id = 1")
+						.createNativeStatement("UPDATE claims SET claim_number = :original WHERE id = 1")
 						.setParameter("original", originalNumber)
-						.executeUpdate();
+						.execute();
 				}
 			});
 		}

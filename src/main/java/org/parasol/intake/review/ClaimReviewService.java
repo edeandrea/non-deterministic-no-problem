@@ -23,7 +23,7 @@ import org.parasol.intake.workflow.ClaimIntakeFlow;
 
 import io.quarkus.logging.Log;
 
-import io.serverlessworkflow.impl.WorkflowStatus;
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 
 /**
  * A reviewer's decision about a {@code Pending Review} claim. Claims the review under the claim's optimistic lock (the

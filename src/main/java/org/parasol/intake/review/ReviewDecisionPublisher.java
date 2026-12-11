@@ -7,12 +7,12 @@ import java.util.concurrent.TimeUnit;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.cloudevents.core.builder.CloudEventBuilder;
-import io.serverlessworkflow.impl.WorkflowApplication;
-
 import org.parasol.intake.model.ReviewDecided;
+
+import cloud.openworkflow.sdk.impl.WorkflowApplication;
+import io.cloudevents.core.builder.CloudEventBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Publishes a reviewer's decision as the CloudEvent the waiting intake run listens for. It reaches only runs hosted in this instance (Flow's
@@ -56,7 +56,7 @@ public class ReviewDecisionPublisher {
 		try {
 			return this.objectMapper.writeValueAsBytes(decided);
 		}
-		catch (JsonProcessingException e) {
+		catch (JacksonException e) {
 			throw new IllegalStateException("Couldn't serialize the review decision", e);
 		}
 	}

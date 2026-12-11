@@ -28,7 +28,8 @@ import org.parasol.intake.workflow.review.ReviewDecisionSteps;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;
-import io.serverlessworkflow.impl.WorkflowStatus;
+
+import cloud.openworkflow.sdk.impl.WorkflowStatus;
 
 /**
  * The review: superseding a waiting review, the race with a decision, and the decision steps.

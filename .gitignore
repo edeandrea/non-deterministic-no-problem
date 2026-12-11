@@ -50,3 +50,4 @@ easy-rag-embeddings.json
 /.claude/hooks/
 .junie
 /skills/
+/.codex/**

@@ -5,6 +5,9 @@ import java.util.Objects;
 
 import org.parasol.intake.workflow.ClaimIntakeFlow;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
+
 /**
  * The input of a {@link ClaimIntakeFlow} run: ids only, never the email, so Flow's persisted run data holds no email
  * text or attachment bytes.
@@ -18,12 +21,14 @@ import org.parasol.intake.workflow.ClaimIntakeFlow;
  * @param senderMatches Whether the sender is the matched claim's address. Meaningless without a claim
  * @param resumesReview Whether this run only takes over a claim's review from a run that faulted: it goes straight to the
  *   review wait, and its {@code messageId} is the email the faulted run worked on
- * @param resumesReply Whether the run that was handling the email died after applying its outcome to the claim but before the reply was recorded: this
- *   run skips the agents and the apply step, sends the reply, files the email and, if the claim now needs review, waits for it
+ * @param resumesReply Whether the run that was handling the email died after applying its outcome to the claim but before the reply was recorded. This
+ *   run skips the agents and the apply step, sends the reply, files the email and, if the claim now needs review, waits for it. Runs persisted before this
+ *   flag was introduced default to false
  * @param receivedAt When the mailbox received the email, as an ISO-8601 instant, or {@code null} if unknown (a run persisted before
  *   this was recorded still reads). The email's latency is measured from it
  */
-public record IntakeRun(String messageId, String conversationId, String sender, Long claimId, boolean senderMatches, boolean resumesReview, boolean resumesReply, String receivedAt) {
+public record IntakeRun(String messageId, String conversationId, String sender, Long claimId, boolean senderMatches, boolean resumesReview,
+	@JsonSetter(nulls = Nulls.AS_EMPTY) boolean resumesReply, String receivedAt) {
 	public IntakeRun {
 		Objects.requireNonNull(messageId, "messageId");
 		Objects.requireNonNull(conversationId, "conversationId");
