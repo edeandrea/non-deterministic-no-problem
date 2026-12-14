@@ -15,7 +15,7 @@
 
 		<quarkus.flow.version>2.0.0-CR1</quarkus.flow.version>
 		<quarkus.langchain4j.version>2.0.0</quarkus.langchain4j.version>
-		<quarkus.playwright.version>4.0.0</quarkus.playwright.version>
+		<quarkus.playwright.version>4.0.1</quarkus.playwright.version>
 		<quarkus.quinoa.version>4.0.1</quarkus.quinoa.version>
 		<quarkus.wiremock.version>2.0.0</quarkus.wiremock.version>
 		<quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
