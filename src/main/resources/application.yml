@@ -1,17 +1,3 @@
-"%instana":
-  quarkus:
-    observability:
-      lgtm:
-        enabled: false
-    otel:
-      resource:
-        attributes: INSTANA_PLUGIN=genai
-      exporter:
-        otlp:
-          endpoint: https://otlp-http-orange-saas.instana.io:443
-          headers: x-instana-key=uBp4GXpZQpKrHxMXNcvInQ,x-instana-host=edeandrea-m4max
-          protocol: http/protobuf
-
 "%drift":
   aiscoring:
     interaction-mode: drift-detection
@@ -52,8 +38,8 @@
         log-requests: true
         log-responses: true
         pretty-print: true
-        public-key: pk-lf-b30687d2-4eb0-471b-a45d-38abe41b6a10
-        secret-key: sk-lf-fef063e9-0806-49cb-b0fd-cfabdb2f9d04
+        public-key: pk-lf-b30687d2-4eb0-471b-a45d-38abe41b6a10 # notsecret
+        secret-key: sk-lf-fef063e9-0806-49cb-b0fd-cfabdb2f9d04 # notsecret
 
 quarkus:
   transaction-manager:
