@@ -58,8 +58,9 @@ Jest tests live next to the code (`*.test.ts` / `*.test.tsx`).
   `src/app/__snapshots__/`. `src/app/utils/formatIncident.test.ts` covers the incident date/time formatting,
   `claimImages.test.ts` which images the detail page shows and their URLs, `correspondence.test.ts` the email transcript,
   and `httpErrors.test.ts` the 404 check.
-- **Run by Maven:** the Playwright `@QuarkusTest`s use `UiTestProfile`, which carries Quinoa's `EnableAndRunTests` overrides, so Quinoa runs
-  `npm test` during their build, and a failing Jest test fails the Maven test run.
+- **Maven runs Jest** through Quinoa's `EnableAndRunTests` overrides in `UiTestProfile`. The five Playwright
+  classes share one Quarkus boot through [`@UiPlaywright`](../../test/java/org/parasol/ui/UiPlaywright.java).
+  A failing Jest test fails the Maven test run.
 - **Config:** [`jest.config.js`](./jest.config.js) maps CSS and asset imports to the stubs in
   [`__mocks__/`](./__mocks__). It also maps deep `@patternfly/react-icons/dist/esm/...` imports to the CommonJS
   `dist/js/...` build, because Jest doesn't transform `node_modules`.

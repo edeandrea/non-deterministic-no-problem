@@ -173,7 +173,7 @@ spec:
     spec:
       containers:
         - name: lgtm
-          # Same tag as quarkus.observability.lgtm.image-name in application.yml (dev): change both together
+          # Keep this tag in sync with QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME in pom.xml.
           image: grafana/otel-lgtm:0.38.1
           ports:
             - containerPort: 3000

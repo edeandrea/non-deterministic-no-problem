@@ -132,11 +132,13 @@ email, the matched claim (or none) and the claim's history:
     asked for — only the date, location, category and whether the incident was described (`IncidentDetails.incidentDescribed`)
     can be missing.
   - matched claims in any other status go to [`ClaimFollowUpAgent`](../../src/main/java/org/parasol/intake/agent/triage/ClaimFollowUpAgent.java) (LLM), which writes the status
-    answer using a read-only status tool.
+    answer using a read-only status tool. The root binds the matched claim before the call. The tool takes
+    no arguments, so the model cannot select a different claim.
   - unmatched "not a claim" and "follow-up" emails go to [`UnmatchedEmailAgent`](../../src/main/java/org/parasol/intake/agent/triage/UnmatchedEmailAgent.java) (no LLM) for those two outcomes.
 
 Flow runs each composite (sequence, router, parallel) as its own sub-workflow, and the parallel one really
-runs in parallel. The agents only decide: they return an [`IntakeOutcome`](../../src/main/java/org/parasol/intake/model/IntakeOutcome.java), have no side effects, and never
+runs in parallel. The root returns the classifier's label and the router's outcome together as a
+[`ClassifiedOutcome`](../../src/main/java/org/parasol/intake/model/ClassifiedOutcome.java). The agents have no side effects and never
 pause. All LLM agents use the `claim-intake` model. They're stateless (no chat memory, no retrieval over
 the policy PDF): the workflow passes the claim's history (correspondence, fields extracted so far, items
 requested) in on every run.
@@ -162,22 +164,26 @@ code. The intake itself touches neither that package nor OTel baggage: it only c
 conversation id as Flow instance metadata, under `gen_ai.conversation.id` (`ClaimIntakeFlow.newRun`, the one place a run
 is created). The package's Flow adapter does the rest by observing Flow: a listener records which run has which id, a span
 processor stamps Flow's own spans, and a task proxy puts the id in baggage around each step, so the AI, database and mail
-spans and the generated agent sub-workflows started inside it carry it too. `IntakeSpanPropagationTests` pins that. What
-the intake adds is typing and visibility, not propagation:
+spans and the generated agent sub-workflows started inside it carry it too. `IntakeSpanPropagationTests` checks
+that concurrent runs keep their own IDs. Quarkus 4 restores the previous context after a propagated task.
+[`OtelContextLeakGuardTests`](../../src/test/java/ai/scoring/conversation/quarkus/OtelContextLeakGuardTests.java)
+covers pooled threads and inline execution for [quarkus#54354](https://github.com/quarkusio/quarkus/issues/54354).
+
 - Flow types the `workflow.execute` spans of generated agentic workflows `invoke_agent` itself (since quarkus-flow 1.4.0,
   [quarkus-flow#1122](https://github.com/quarkiverse/quarkus-flow/issues/1122)), and the app types its `task.execute` spans
-  `chain` for Langfuse,
-  IMAP and SMTP calls get `CLIENT` spans without addresses, and `claim.intake.*` meters count emails, replies, review
+  `chain` for Langfuse.
+- `ClaimsMailboxAgent` extends `MonitoredAgent` for the agentic Dev UI. Its execution finishes before the
+  workflow waits for review. Since agent inputs include correspondence, [`AgentMonitorConfigurer`](../../src/main/java/org/parasol/intake/agent/AgentMonitorConfigurer.java)
+  disables retention of completed executions outside dev mode.
+- IMAP and SMTP calls get `CLIENT` spans without addresses, and `claim.intake.*` meters count emails, replies, review
   decisions and failures, time what the claimant waits for, and show the backlog, the routing mix, how complete the agents' extractions are and how
   often a reviewer overrides them.
-- One part is a temporary workaround: a guard for a Quarkus context-propagation bug
-  ([quarkus#54354](https://github.com/quarkusio/quarkus/issues/54354)), which otherwise leaks one run's id onto another
-  run's spans.
 
 The chat moves onto the same package, and session scoring becomes a listener for a "conversation ended"
 event. Nothing in the intake ends a conversation yet, so intake LLM calls get tier-1 scores but claims get
 no session score.
 
-quarkus-flow is 1.4.0 (pinned ahead of the platform, which still has 1.1.3); its LangChain4j and OpenTelemetry integrations are Preview extensions. The spike
-evidence behind this design is in
-[`spike-results-flow.md`](../../.tasks/05-gh216-agentic-email-intake/spike-results-flow.md).
+The [application POM](../../pom.xml) imports the Flow 2.0.0-CR1 BOM on Quarkus 4.0.2.
+Flow's LangChain4j and OpenTelemetry integrations are Preview extensions. See the
+[reproducer results for trace propagation, parallel execution and cancellation](../../.tasks/gh326-quarkus4-follow-ups/PLAN.md#task-03--flow-reproducers)
+and the [original design experiments](../../.tasks/05-gh216-agentic-email-intake/spike-results-flow.md).

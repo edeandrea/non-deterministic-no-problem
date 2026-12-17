@@ -91,11 +91,8 @@ these files are 15–150 KB.
   guarantee, and an occasional run may classify either differently.
 - **Editing a `Flow` bean in dev mode can throw `IncompatibleClassChangeError`** on the next live-reload
   request. If that happens mid-demo, restart dev mode (which also resets the demo per the point above).
-- **The agentic Dev UI does not show the intake.** `ClaimsMailboxAgent`'s `extends MonitoredAgent` is
-  commented out (upstream `AgentMonitor` bugs,
-  [langchain4j#6885](https://github.com/langchain4j/langchain4j/issues/6885) and
-  [#6913](https://github.com/langchain4j/langchain4j/issues/6913)), so don't go looking for the intake's
-  agents there — show the **Flow Dev UI** instead (see *Observability*, below).
+- **Use sample correspondence for the demo.** The agentic Dev UI shows agent inputs, including the
+  customer's email. The monitor keeps completed executions only in dev mode.
 
 ---
 
@@ -244,7 +241,16 @@ the review-loop row (*Reviews pending*, *Review wait*, *Reviewer agrees with the
 Dev Service prints; cluster: the Route `deploy-to-openshift.sh` prints. Panels fill after the first emails, and a few
 (failures, reconnects, tool guardrails, estimated cost on Ollama) stay empty by design.
 
-## Observability: the Flow Dev UI
+## Inspect the agents in the Quarkus Dev UI
+
+1. Open the [Quarkus Dev UI](http://localhost:8080/q/dev-ui) and find **LangChain4j Agentic**.
+2. Open **Topology** to show how `ClaimsMailboxAgent` classifies an email and routes it. For a new
+   claim, follow the extraction branch to the summary, sentiment and incident details agents.
+3. Open **Executions** and select **Refresh** after sending an email. Expand a session to compare
+   the three agents' timelines, inputs and outputs. A successful agent execution can already appear
+   here while the workflow is still waiting for a reviewer.
+
+## Inspect the workflow in the Quarkus Dev UI
 
 1. Open the Quarkus Dev UI (http://localhost:8080/q/dev-ui in dev mode) → the **Workflows** card (from
    the `quarkus-flow` extension).
@@ -264,9 +270,8 @@ The same five scenarios run unchanged against an OpenShift deployment
 - Roundcube: the Route URL the deploy script prints at the end.
 - The claims app: the `parasol-app` Route.
 - Grafana: the Route the deploy script prints; both dashboards are under Dashboards.
-- Langfuse and the Flow Dev UI: through the deployed app's own Dev UI is not available outside dev mode
-  (the Dev UI is a dev-mode-only feature), so on the cluster, show the Langfuse session only; the Flow
-  workflow diagram is a dev-mode-only demonstration.
+- Show the Langfuse session on the cluster. The agent execution history and Flow diagram in the
+  Quarkus Dev UI are available only in dev mode.
 - The intake runs as a **single replica** on the cluster (`quarkus.openshift.replicas: 1`, pinned and
   commented in `application.yml`) — see README → *Single replica* for why
   ([#284](https://github.com/edeandrea/non-deterministic-no-problem/issues/284)).

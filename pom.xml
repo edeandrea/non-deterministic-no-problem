@@ -321,6 +321,15 @@
 				<artifactId>quarkus-maven-plugin</artifactId>
 				<version>${quarkus.platform.version}</version>
 				<extensions>true</extensions>
+				<configuration>
+					<!-- Only quarkus:dev needs these settings. The provided LGTM extension is absent during packaging. -->
+					<environmentVariables>
+						<!-- Keep this image in sync with grafana-lgtm in src/main/kubernetes/dependencies.yml. -->
+						<QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME>docker.io/grafana/otel-lgtm:0.38.1</QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME>
+						<!-- The Micrometer bridge already pushes metrics over OTLP. Scraping /q/metrics would count them twice. -->
+						<QUARKUS_OBSERVABILITY_LGTM_FORCE_SCRAPING>false</QUARKUS_OBSERVABILITY_LGTM_FORCE_SCRAPING>
+					</environmentVariables>
+				</configuration>
 				<executions>
 					<execution>
 						<goals>

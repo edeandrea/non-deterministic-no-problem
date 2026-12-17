@@ -26,16 +26,45 @@ class GrafanaDashboardTests {
 	void everyIntakeMeterIsChartedOnTheIntakeDashboard() throws IOException {
 		var queries = queries(load(INTAKE));
 
-		// The OTLP translation: dots become underscores, then a counter gets _total, a timer _milliseconds_*, a summary its unit and _bucket/_sum/_count
+		// The OTLP translation: dots become underscores, then a counter gets _total, a timer _seconds_*, a summary its unit and _bucket/_sum/_count
 		var uncharted = IntakeMeterSchema.all().stream()
 			.map(IntakeMeterSchema.MeterSchema::name)
 			.filter(meter -> {
-				var pattern = Pattern.compile(Pattern.quote(meter.replace('.', '_')) + "(_total|_milliseconds_\\w+|_bytes_\\w+|_seconds|_bucket|_sum|_count)?(?![A-Za-z0-9_])");
+				var pattern = Pattern.compile(Pattern.quote(meter.replace('.', '_')) + "(_total|_seconds_bucket|_bytes_\\w+|_seconds|_bucket|_sum|_count)?(?![A-Za-z0-9_])");
 				return queries.stream().noneMatch(query -> pattern.matcher(query).find());
 			})
 			.toList();
 
 		assertThat(uncharted).as("claim.intake.* meters with no panel").isEmpty();
+	}
+
+	@Test
+	void durationPanelsQueryAndDisplaySeconds() throws IOException {
+		var intake = load(INTAKE);
+		var ai = load(AI);
+
+		assertThat(queries(intake))
+			.anyMatch(query -> query.contains("quarkus_flow_workflow_duration_seconds_bucket"));
+		assertThat(queries(ai))
+			.anyMatch(query -> query.contains("gen_ai_client_operation_duration_seconds_bucket"))
+			.anyMatch(query -> query.contains("langchain4j_aiservices_timed_seconds_bucket"))
+			.anyMatch(query -> query.contains("guardrail_timed_percentile_seconds"));
+
+		var allPanels = Stream.of(intake, ai)
+			.flatMap(GrafanaDashboardTests::panels)
+			.toList();
+		for (var panel : allPanels) {
+			var expressions = panelQueries(panel).toList();
+			var title = panel.path("title").asString();
+			assertThat(expressions)
+				.as(title)
+				.noneMatch(query -> query.contains("_milliseconds"));
+			if (expressions.stream().anyMatch(query -> query.contains("_seconds"))) {
+				assertThat(panel.at("/fieldConfig/defaults/unit").asString())
+					.as(title)
+					.isEqualTo("s");
+			}
+		}
 	}
 
 	@Test
@@ -87,7 +116,14 @@ class GrafanaDashboardTests {
 	}
 
 	private static List<String> queries(JsonNode dashboard) {
-		return panels(dashboard).flatMap(panel -> stream(panel.path("targets"))).map(target -> target.path("expr").asString()).toList();
+		return panels(dashboard)
+			.flatMap(GrafanaDashboardTests::panelQueries)
+			.toList();
+	}
+
+	private static Stream<String> panelQueries(JsonNode panel) {
+		return stream(panel.path("targets"))
+			.map(target -> target.path("expr").asString());
 	}
 
 	private static Stream<JsonNode> panels(JsonNode dashboard) {

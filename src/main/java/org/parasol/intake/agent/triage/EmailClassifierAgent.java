@@ -16,8 +16,8 @@ import io.quarkiverse.langchain4j.RegisterAiService.NoRetrievalAugmentorSupplier
  * The prompt lists every {@link EmailType} constant with its {@link EmailType#description() description} itself ({@code {triage:emailTypes}}),
  * so the model gets them under every provider and a new constant reaches it with no prompt change.
  */
-// modelName here too: quarkus-langchain4j core reads only this attribute (not the method's @ModelName) and would
-// otherwise request the default chat model, which is ambiguous under -Pollama (ollama and openai both present)
+// AiServicesProcessor reads modelName here. AgenticProcessor reads @ModelName on the @Agent method.
+// Both need the name under -Pollama because the default chat provider is ambiguous.
 @RegisterAiService(
 	modelName = "claim-intake",
 	retrievalAugmentor = NoRetrievalAugmentorSupplier.class,
@@ -32,8 +32,6 @@ public interface EmailClassifierAgent {
 	 */
 	// name: the agent's gen_ai.agent.name, the kebab-case of its class like every intake agent (quarkus-flow 1.4.0 falls back to the method name)
 	@Agent(name = "email-classifier-agent", value = "Classifies the email", outputKey = "emailType")
-	// On the method, not the interface: quarkus-langchain4j only reads @ModelName from the @Agent method, and
-	// ignores it on the type (the agent then silently uses the default model)
 	@ModelName("claim-intake")
 	@SystemMessage("""
 		You are an email triage assistant for Parasol Insurance's claims inbox.

@@ -41,9 +41,9 @@ import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes.GenAiOperationNameIncubatingValues;
 
 /**
- * Does the conversation id a run is created with ({@code ClaimIntakeFlow.newRun}, as instance metadata) reach every span
- * of the run, with no conversation code in the intake, on quarkus-flow 1.3.0? The run's Flow spans, the AI calls from its steps and under the agent sub-workflows Flow
- * generates, and the JDBC statements that have a parent; with several runs at once, and after a review run wakes up.
+ * Checks that Flow, AI, mail and parented JDBC spans carry the conversation ID supplied by
+ * {@link ClaimIntakeFlow#newRun} across concurrent runs, a review decision and failures. A nested failure
+ * must also end each generated workflow span and record its exception.
  * <p>
  *   Each test prints a {@link SpanCensus} (counts by span kind and id status) before it asserts. A run's expected id comes
  *   from its input ({@link StartedRuns}), never from a span.
