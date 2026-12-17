@@ -26,16 +26,14 @@ import io.quarkiverse.quinoa.testing.QuinoaTestProfiles;
  *   It also starts Roundcube, the {@code webmail} profile of compose-devservices.yml, for the Roundcube end-to-end test,
  *   on a random host port ({@code ROUNDCUBE_PORT=0}) mapped into {@code parasol.mail.roundcube-port}, so it never clashes
  *   with dev mode's 8000. This override wins over the {@code quarkus.compose.devservices.profiles=none} that surefire and
- *   failsafe set for every other test. Every Playwright boot starts it, which costs a few seconds each.
+ *   failsafe set for every other test. All five UI classes share this boot through {@link UiPlaywright}.
  * </p>
  * <p>
- *   <b>The Langfuse Dev Service is disabled here:</b> no Playwright test references {@code LangfuseOperations} or any
- *   Langfuse API, and {@code %test} already turns off {@code initialize-on-startup}/{@code score-session}/OTel export, so
- *   nothing needs a live connection. Without this override the Dev Service's six-container stack (Postgres, ClickHouse,
- *   Redis, MinIO, Langfuse, Langfuse-worker) still started on this boot for no reason, costing ~20-30s. The Dev Service
- *   normally injects {@code quarkus.langfuse.base-url}/{@code public-key}/{@code secret-key}, which carry no
- *   {@code @WithDefault}, so turning it off needs literal stand-ins for those three required properties too — the same
- *   required-but-unused stubbing pattern {@code %ollama} already uses for the OpenAI/Cohere keys.
+ *   <b>The UI tests disable the Langfuse Dev Service</b> to avoid starting its six containers. They supply
+ *   stand-ins for the required {@code base-url}, {@code public-key} and {@code secret-key} under
+ *   {@code quarkus.ai-telemetry.langfuse}. Closing a chat can still trigger a background observation lookup
+ *   against {@code localhost:0}. The scorer logs the failed lookup and returns no observations.
+ *   {@code score-session=false} disables sentiment evaluation after that lookup.
  * </p>
  */
 public class UiTestProfile implements QuarkusTestProfile {

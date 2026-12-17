@@ -61,8 +61,8 @@ jobs:
             curl -sf http://localhost:11434/api/tags > /dev/null && break
             sleep 2
           done
-          # qwen3:4b is only used by generate-email under %ollama - it's the one model measured to reproduce
-          # EMAIL_ENDING verbatim for EmailEndsAppropriatelyOutputGuardrail. See application.yml.
+          # Native Ollama uses qwen3:4b for generate-email and claim-intake. The live email test needs
+          # EMAIL_ENDING verbatim. Tests route claim-intake to WireMock. See application.yml.
           docker exec ollama bash -c "\
             ollama pull granite4:micro && \
             ollama pull qwen3:4b && \

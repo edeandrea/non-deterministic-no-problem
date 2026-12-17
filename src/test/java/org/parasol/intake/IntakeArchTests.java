@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import jakarta.enterprise.context.Dependent;
 import jakarta.persistence.Entity;
 
 import org.parasol.intake.workflow.ClaimIntakeFlow;
@@ -93,6 +94,16 @@ class IntakeArchTests {
 		.should(optOutOfMemoryAndRetrieval())
 		.because("an intake AI service without both opt-outs silently gets the shared \"default\" chat memory, which leaks context across claims "
 			+ "and senders, and the policy-PDF retriever, which is irrelevant to claim email: no build error, no failing test");
+
+	@ArchTest
+	static final ArchRule EXTRACTION_AGENTS_HAVE_SEPARATE_INSTANCES_PER_PARENT = classes()
+		.that()
+		.resideInAPackage("org.parasol.intake.agent.extraction")
+		.and()
+		.areAnnotatedWith(RegisterAiService.class)
+		.should()
+		.beAnnotatedWith(Dependent.class)
+		.because("sharing extraction agents between direct and nested calls sends events to the wrong parent monitor");
 
 	// Not covered, on purpose: a run started through WorkflowApplication directly, or by reflection. Nothing in the intake does either.
 	@ArchTest

@@ -45,13 +45,6 @@ quarkus:
   transaction-manager:
     default-transaction-timeout: 3m
 
-  observability:
-    lgtm:
-      # The cluster's image (src/main/kubernetes/dependencies.yml): change both together
-      image-name: docker.io/grafana/otel-lgtm:0.38.1
-      # Metrics reach LGTM by OTLP push only; without this the dev service also scrapes /q/metrics and every series arrives twice
-      force-scraping: false
-
   application:
     # Also quarkus-flow's application_id, which is part of the primary key of all three Flow tables: renaming the
     # application orphans every waiting intake run
@@ -64,12 +57,9 @@ quarkus:
       auto-restore: false
     validation:
       input:
-        # On by default since quarkus-flow 1.3.0 (quarkiverse/quarkus-flow#1077), and still unsatisfiable for the generated
-        # agentic workflows (ClaimsMailboxAgent, ClaimExtractionWorkflow) on 1.4.0. 1.4.0 fixed #1111 (InvocationParameters
-        # and nullable fields), but the generated schema lists an enum's constant names (JandexMethodInputJsonSchema ignores
-        # @JsonValue), while ClaimCategory and MissingItem serialize as their labels, the REST API's contract ("Single
-        # vehicle" is not "SINGLE_VEHICLE"). The flag can't be scoped to the hand-authored ClaimIntakeFlow, whose own
-        # IntakeRun input is unaffected. Re-enable once a released Flow honors @JsonValue (quarkiverse/quarkus-flow#1180, PR #1181)
+        # Historical workaround for generated agent schemas (#1111, #1180 in quarkiverse/quarkus-flow).
+        # Flow 2.0.0-CR1 accepts the @JsonValue labels of ClaimCategory and MissingItem in the agent tests.
+        # Check all workflows before removing this application-wide override (see #326 task 04).
         enabled: false
 
   # Default LangChain4j configuration

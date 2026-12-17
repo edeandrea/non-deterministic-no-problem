@@ -7,7 +7,7 @@ It is a single [Quarkus](https://quarkus.io) application (Java 25) with a React/
 served by [Quinoa](https://docs.quarkiverse.io/quarkus-quinoa/dev/). The business app itself is
 deliberately small; the interesting part is the three-tier AI evaluation strategy built on top of
 [Langfuse](https://langfuse.com) via the
-[quarkus-langfuse](https://github.com/quarkiverse/quarkus-langfuse) extension.
+[Quarkus AI Telemetry Langfuse](https://github.com/quarkiverse/quarkus-ai-telemetry) extension.
 
 ## What it demonstrates
 
@@ -95,8 +95,9 @@ The full rationale, including which Langfuse platform gaps drove each tier, is i
 - **Java 25**
 - **Maven** — use the included wrapper (`./mvnw`); no separate install needed
 - **A container runtime** (Docker or Podman) **with Compose**. The Quarkus extensions on the classpath
-  start Dev Services for PostgreSQL, Langfuse and LGTM (Grafana/Loki/Tempo/Prometheus) automatically in
-  dev and test mode. The mail stack (GreenMail, plus the Roundcube webmail in dev mode) comes from
+  start PostgreSQL, Langfuse and LGTM (Grafana/Loki/Tempo/Prometheus) automatically in dev mode.
+  Tests disable LGTM, and the UI tests also disable Langfuse. The mail stack (GreenMail, plus
+  Roundcube in dev mode and the UI tests) comes from
   `compose-devservices.yml` through Compose Dev Services, which run `docker compose` or `podman compose`.
   With Podman, `podman compose` needs a Compose provider installed (`docker-compose` or `podman-compose`).
   Without Compose, every test fails at startup with `The config property parasol.mail.imap-port is required`,
@@ -110,8 +111,9 @@ The full rationale, including which Langfuse platform gaps drove each tier, is i
 | `GEMINI_API_KEY` | Only when `LangfuseEvaluationInitializer` runs. A *missing* key raises an `IllegalStateException` that is deliberately rethrown and aborts boot; other failures reaching Langfuse (`LangfuseApiException` or anything else) are caught and logged as warnings so startup continues |
 
 Under `-Pollama` the OpenAI and Cohere keys are stubbed to `changeme`, so neither is required.
-Under `-Pollama-openai` no keys are stubbed: `session-sentiment` and `judge` still talk to Cohere,
-so `COHERE_API_KEY` is still needed if you exercise them (see below).
+Under `-Pollama-openai`, set a nonempty `OPENAI_API_KEY` for the client even when using local Ollama.
+The default startup initializer still needs `GEMINI_API_KEY`, and `session-sentiment` and `judge` use
+`COHERE_API_KEY`. For tests, see [the CI commands](#running-both-ollama-builds).
 
 ## Quickstart
 
@@ -271,15 +273,31 @@ per run, all kept and unsampled). The intake never ends a
 chat-scope "conversation", so it gets tier-1 per-trace scores only, never a tier-2 session score. `claim.intake.*`
 Micrometer meters cover emails, replies, review decisions, failures, latency, the inbox backlog and how often a
 reviewer overrides the extracted fields. The Quarkus Dev UI's **Workflows** card (from `quarkus-flow`) draws
-`claim-intake` as a typed, branching diagram, including the review wait — the agentic Dev UI does **not** show the
-intake's agents (`ClaimsMailboxAgent`'s `MonitoredAgent` support is commented out pending upstream fixes; see
-CLAUDE.md). Two Grafana dashboards chart them, in dev mode and on the cluster:
+`claim-intake` as a typed, branching diagram, including the review wait. Open **LangChain4j Agentic**
+→ [**Executions**](docs/email-claim-intake-demo.md#inspect-the-agents-in-the-quarkus-dev-ui) to see which
+agents handled each email. Agent inputs can include the full claim correspondence, so the monitor
+retains completed executions only in dev mode.
+
+The two Grafana dashboards available in dev mode and on the cluster are
 **Parasol Claim Intake** (every `claim.intake.*` meter, plus Flow's workflow meters for `claim-intake`) and
 **Parasol AI** (tokens, model latency, estimated cost, AI service calls and errors, guardrails; filter by AI service and
 model), each linking to the other. In dev, open the Grafana URL the LGTM Dev Service prints in the Quarkus dev console;
 on OpenShift, `deploy-to-openshift.sh` prints the Grafana Route at the end. The JSON is
 `src/main/resources/META-INF/grafana/grafana-dashboard-*.json`. Estimated cost stays empty for a local Ollama model, and
 some panels (failures, reconnects, tool guardrails) are empty until the thing they count happens.
+
+Maven's `quarkus:dev` uses the same LGTM image as OpenShift for all three AI profiles. The Micrometer
+bridge pushes metrics over OTLP. The Prometheus endpoint at [`/q/metrics`](http://localhost:8080/q/metrics)
+stays available, and LGTM skips scraping it so the dashboards count each request once. The dashboards
+read durations in seconds. The p50 and p95 panels need observations across at least two metric exports.
+
+If your IDE starts dev mode without the Maven plugin, set these environment variables in the dev run
+configuration only. Keep them out of the packaging environment.
+
+```shell
+QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME=docker.io/grafana/otel-lgtm:0.38.1
+QUARKUS_OBSERVABILITY_LGTM_FORCE_SCRAPING=false
+```
 
 # Langfuse integration
 
@@ -289,7 +307,7 @@ the Langfuse UI (see https://github.com/orgs/langfuse/discussions/8241).
 
 That is no longer the case here. `ai.scoring.langfuse.init.LangfuseEvaluationInitializer` provisions
 everything on application startup through the `LangfuseOperations` layer of the
-[quarkus-langfuse](https://github.com/quarkiverse/quarkus-langfuse) extension, gated on
+[Quarkus AI Telemetry Langfuse](https://github.com/quarkiverse/quarkus-ai-telemetry) extension, gated on
 `aiscoring.langfuse.evaluation.initialize-on-startup` (default `true`). On a `StartupEvent`
 it creates-or-reuses:
 
@@ -386,16 +404,28 @@ Easy RAG caches the policy embeddings in `easy-rag-embeddings.json` in the proje
 them on every restart. OpenAI and Ollama embeddings have different sizes (1536 vs 1024 dimensions),
 so delete that file whenever you switch between the default profile and an Ollama profile.
 
-CI runs `./mvnw -B clean verify` across both profiles with only a stubbed
-`OPENAI_API_KEY: change-me`. That works because `verify` activates the `%test` profile, which is
-where `score-session: false` and `initialize-on-startup: false` come from — not from the Ollama
-profiles.
+## Running both Ollama builds
 
-Ollama itself is a GitHub service container on `localhost:11434`, with the two models pulled before
-the build. Both profiles reach it: `%ollama-openai` points there already, and `%ollama` falls back
-to the Ollama extension's default `base-url` because CI passes
-`-Dquarkus.langchain4j.ollama.devservices.enabled=false`. That flag is the only CI-specific setting
-— the model id lives in `application.yml`, so CI and local runs use the same model.
+To reproduce the [CI builds](.github/workflows/simple-build-test.yml) locally, run Ollama on
+`localhost:11434` with all three models above. Use Java 25 and a subshell to keep the placeholder
+keys out of subsequent dev sessions. Only the native profile includes the Ollama Dev Service.
+Disabling it lets every test profile use the same local server.
+
+```bash
+(
+  export OPENAI_API_KEY=change-me COHERE_API_KEY=change-me GEMINI_API_KEY=change-me
+  ./mvnw -B clean verify -Pollama -Dquarkus.langchain4j.ollama.devservices.enabled=false &&
+  ./mvnw -B clean verify -Pollama-openai
+)
+```
+
+Quinoa runs Jest during the build. The five Playwright classes share one Quarkus boot, including
+the Roundcube email scenarios. To keep both sets of videos, run the builds separately and copy
+`target/playwright` before the next `clean`.
+
+Both builds skip the opt-in mailbox stress test and the drift test, which requires a separate profile
+and real credentials. The OpenAI-compatible build also skips the live email test because its model
+reflows the required closing text.
 
 # Further reading
 

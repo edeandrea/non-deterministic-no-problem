@@ -17,8 +17,8 @@ import io.quarkiverse.langchain4j.ToolBox;
  * The answer goes out as the whole plain-text reply ({@code IntakeReplySender.sendTextReply} adds no greeting or
  * sign-off), so the prompt asks for both, with the sign-off from {@code parasol.claims-department.*}.
  */
-// modelName here too: quarkus-langchain4j core reads only this attribute (not the method's @ModelName) and would
-// otherwise request the default chat model, which is ambiguous under -Pollama (ollama and openai both present)
+// AiServicesProcessor reads modelName here. AgenticProcessor reads @ModelName on the @Agent method.
+// Both need the name under -Pollama because the default chat provider is ambiguous.
 @RegisterAiService(
 	modelName = "claim-intake",
 	retrievalAugmentor = NoRetrievalAugmentorSupplier.class,
@@ -29,14 +29,11 @@ public interface ClaimFollowUpAgent {
 	 * Writes the reply to an email about an existing claim.
 	 *
 	 * @param correspondence the customer's email
-	 * @param invocationParameters the matched claim, for the status tool; filled from the agentic scope, never a prompt
-	 * variable
+	 * @param invocationParameters the matched claim for the status tool, supplied from the execution context and excluded from prompt variables
 	 * @return the whole reply body
 	 */
 	// name: the agent's gen_ai.agent.name, the kebab-case of its class like every intake agent (quarkus-flow 1.4.0 falls back to the method name)
 	@Agent(name = "claim-follow-up-agent", value = "Answers an email about an existing claim", outputKey = "statusAnswer")
-	// On the method, not the interface: quarkus-langchain4j only reads @ModelName from the @Agent method, and
-	// ignores it on the type (the agent then silently uses the default model)
 	@ModelName("claim-intake")
 	@ToolBox(ClaimStatusTools.class)
 	@SystemMessage("""

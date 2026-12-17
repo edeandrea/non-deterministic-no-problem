@@ -2,6 +2,8 @@ package org.parasol.intake.agent.extraction;
 
 import java.util.Collection;
 
+import jakarta.enterprise.context.Dependent;
+
 import org.parasol.intake.MissingItem;
 import org.parasol.intake.model.IncidentDetails;
 
@@ -20,8 +22,9 @@ import io.quarkiverse.langchain4j.RegisterAiService.NoRetrievalAugmentorSupplier
  * The category list in the prompt comes from {@link ExtractionPromptExtensions}, so it always matches
  * {@link org.parasol.claim.model.ClaimCategory}.
  */
-// modelName here too: quarkus-langchain4j core reads only this attribute (not the method's @ModelName) and would
-// otherwise request the default chat model, which is ambiguous under -Pollama (ollama and openai both present)
+// AiServicesProcessor reads modelName here. AgenticProcessor reads @ModelName on the @Agent method.
+// Both need the name under -Pollama because the default chat provider is ambiguous.
+@Dependent
 @RegisterAiService(
 	modelName = "claim-intake",
 	retrievalAugmentor = NoRetrievalAugmentorSupplier.class,
@@ -39,8 +42,6 @@ public interface IncidentDetailsAgent {
 	 */
 	// name: the agent's gen_ai.agent.name, the kebab-case of its class like every intake agent (quarkus-flow 1.4.0 falls back to the method name)
 	@Agent(name = "incident-details-agent", value = "Extracts incident details", outputKey = "details")
-	// On the method, not the interface: quarkus-langchain4j only reads @ModelName from the @Agent method, and
-	// ignores it on the type (the agent then silently uses the default model)
 	@ModelName("claim-intake")
 	@SystemMessage("""
 		You are a claims extraction assistant for Parasol Insurance.

@@ -348,7 +348,7 @@
       "description": "From the mailbox receiving an email to it leaving the processing folder, a review wait excluded. p50 and p95 by outcome.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le, outcome) (rate(claim_intake_email_latency_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le, outcome) (rate(claim_intake_email_latency_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p50 {{outcome}}",
           "editorMode": "code",
           "range": true,
@@ -359,7 +359,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(claim_intake_email_latency_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(claim_intake_email_latency_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95 {{outcome}}",
           "editorMode": "code",
           "range": true,
@@ -372,7 +372,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
@@ -1086,7 +1086,7 @@
       "description": "How long claims waited in Pending Review for a decision. p50 and p95.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(claim_intake_review_wait_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(claim_intake_review_wait_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p50",
           "editorMode": "code",
           "range": true,
@@ -1097,7 +1097,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(claim_intake_review_wait_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(claim_intake_review_wait_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95",
           "editorMode": "code",
           "range": true,
@@ -1110,7 +1110,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
@@ -1150,7 +1150,7 @@
       "description": "From a claim's first inbound email to a reviewer marking it ready. p50 and p95.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(claim_intake_claim_time_to_complete_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(claim_intake_claim_time_to_complete_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p50",
           "editorMode": "code",
           "range": true,
@@ -1161,7 +1161,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(claim_intake_claim_time_to_complete_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(claim_intake_claim_time_to_complete_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95",
           "editorMode": "code",
           "range": true,
@@ -1174,7 +1174,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
@@ -1227,7 +1227,7 @@
       "description": "How long calls to the mail server took, by protocol, operation and outcome. p50 and p95.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le, protocol, operation, outcome) (rate(claim_intake_mail_client_duration_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le, protocol, operation, outcome) (rate(claim_intake_mail_client_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p50 {{protocol}} {{operation}} {{outcome}}",
           "editorMode": "code",
           "range": true,
@@ -1238,7 +1238,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le, protocol, operation, outcome) (rate(claim_intake_mail_client_duration_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, protocol, operation, outcome) (rate(claim_intake_mail_client_duration_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95 {{protocol}} {{operation}} {{outcome}}",
           "editorMode": "code",
           "range": true,
@@ -1251,7 +1251,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
@@ -1291,7 +1291,7 @@
       "description": "How long a call to the claims mailbox waited for its lock, by mode. p50 and p95.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le, mode) (rate(claim_intake_mailbox_lock_wait_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le, mode) (rate(claim_intake_mailbox_lock_wait_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p50 {{mode}}",
           "editorMode": "code",
           "range": true,
@@ -1302,7 +1302,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le, mode) (rate(claim_intake_mailbox_lock_wait_milliseconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, mode) (rate(claim_intake_mailbox_lock_wait_seconds_bucket[$__rate_interval])))",
           "legendFormat": "p95 {{mode}}",
           "editorMode": "code",
           "range": true,
@@ -1315,7 +1315,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
@@ -1642,10 +1642,10 @@
     {
       "type": "timeseries",
       "title": "Run duration",
-      "description": "Run duration, p50 and p95. A run waiting for a review counts that wait, and Flow's bucket boundaries stop at 10 s, so long runs read as the top bucket.",
+      "description": "Run duration including time spent waiting for review, p50 and p95. The largest finite bucket is seven days.",
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(quarkus_flow_workflow_duration_milliseconds_bucket{workflow=\"claim-intake\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(quarkus_flow_workflow_duration_seconds_bucket{workflow=\"claim-intake\"}[$__rate_interval])))",
           "legendFormat": "p50",
           "editorMode": "code",
           "range": true,
@@ -1656,7 +1656,7 @@
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(quarkus_flow_workflow_duration_milliseconds_bucket{workflow=\"claim-intake\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(quarkus_flow_workflow_duration_seconds_bucket{workflow=\"claim-intake\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "editorMode": "code",
           "range": true,
@@ -1669,7 +1669,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,

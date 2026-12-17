@@ -56,8 +56,7 @@ import io.micrometer.core.instrument.Timer;
 @Startup
 @ApplicationScoped
 class IntakeMetrics {
-	// Explicit bucket boundaries, so a dashboard's p50/p95 is meaningful: without them the OTel bridge exports the SDK's default
-	// millisecond boundaries (0 to 10 s) and a review wait of hours all lands in +Inf. Not publishPercentileHistogram(), which is ~70 buckets per series.
+	// Give p50 and p95 finite buckets that cover each meter's range, including reviews that take days.
 	static final Duration[] EMAIL_LATENCY_BUCKETS = seconds(1, 5, 15, 30, 60, 120, 300, 600, 1800);
 	static final Duration[] COMPLETION_BUCKETS = seconds(60, 300, 900, 3600, 4 * 3600, 86400, 3 * 86400, 7 * 86400);
 	static final Duration[] MAIL_CLIENT_BUCKETS = millis(5, 10, 25, 50, 100, 250, 500, 1000, 5000);

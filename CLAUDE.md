@@ -41,7 +41,7 @@ The Java source is split into two top-level packages representing two distinct c
 | `org.parasol.intake.workflow.policy` | `PolicyCheckStep` and its package-private `SameCustomerRule` (same customer) and `PolicyNumbers` (generated `AC-` numbers) |
 | `org.parasol.intake.workflow.outcome` | `ApplyOutcomeStep` (persists a new claim or a merged reply) and its helpers `ClaimFields` and the package-private `InceptionDates` |
 | `org.parasol.intake.workflow.review` | `ReviewDecisionSteps` (the review wait's decision steps and its match check), `AfterDecision` (what the run does next: `END` or `WAIT_AGAIN`) and `ReviewHandover` |
-| `org.parasol.intake.observability` | `IntakeActivity` (the sealed CDI events the intake fires) and `IntakeMetrics` (observes them into the `claim.intake.*` meters; tags are small fixed sets, never a claim number, `Message-ID`, address or conversation id), and the tag enums `EmailOutcome`, `MatcherResult`, `ReviewAgreement`, `MailboxLockMode`, `MatchedClaimKind`, `SkippedAttachmentReason` (`ClaimIntakeDispatcher` maps the mailbox's `SkippedAttachment.Reason` to it, so this package never depends on `mailbox`), `FailureStage` and `FailureOutcome`. A leaf, like `model` |
+| `org.parasol.intake.observability` | `IntakeActivity` (the sealed CDI events the intake fires), `DashboardTimerFilter` (histogram buckets for the dashboards' AI and Flow timers), `IntakeMetrics` (observes the events into the `claim.intake.*` meters; tags are small fixed sets, never a claim number, `Message-ID`, address or conversation id), and the tag enums `EmailOutcome`, `MatcherResult`, `ReviewAgreement`, `MailboxLockMode`, `MatchedClaimKind`, `SkippedAttachmentReason` (`ClaimIntakeDispatcher` maps the mailbox's `SkippedAttachment.Reason` to it, so this package never depends on `mailbox`), `FailureStage` and `FailureOutcome`. A leaf, like `model` |
 | `org.parasol.intake.workflow.mail` | `IntakeEmailReader` (re-reads a run's email from the processing folder), `ReplySteps`, `FileEmailStep` |
 | `org.parasol.intake.dev` | `DevClaimEmailSeeder`: the bean exists only with the build property `parasol.dev-seed.enabled=true` (`%dev`, and the two Ollama Maven profiles' `quarkus-maven-plugin` `systemProperties`, since they run dev as `prod`, so `@IfBuildProfile("dev")` wouldn't match), and it acts in `LaunchMode.DEVELOPMENT` only, mails two sample claims to the claims address at startup (one complete, one with no date or place) so the real intake produces a `Pending Review` and a `Pending Information` claim to look at. Needs the same model as any intake email; GreenMail is in memory, so it re-sends on every start |
 | `org.parasol.intake.review` | The reviewer's side of the wait (the decision's own records, `ReviewDecided`, `ReviewDecision`, `ReviewOutcome` and `ReviewedFields`, are in `intake.model`): `ReviewDecisionPublisher` (publishes the CloudEvent the waiting run listens for), `ClaimReviewService` (checks the review is open at the reviewer's version and the reviewed values fit the claim, claims it under the claim's optimistic lock, confirms the run is waiting, then publishes), `ClaimSentimentReassessor` (assesses the claimant's sentiment again for a reviewer) and the package-private `ReviewGuard` (the open-review check both start with), plus its domain exceptions (`ReviewNotOpenException`, `ReviewLockLostException`, `ReviewRunNotFoundException`, `ReviewRunNotWaitingException`, `ReviewedFieldsRejectedException`, `SentimentAssessmentFailedException`) |
@@ -76,9 +76,8 @@ Supporting docs:
 - `docs/email-claim-intake-demo.md` — the demo guide for the email intake: five scenarios (a
   complete claim, a claim missing a field, a follow-up, a policy-number conflict, a not-a-claim
   email), what to show for each (Roundcube, the `claims@` folders, the claims list and review
-  panel, Langfuse), and the caveats that bite in a live demo (GreenMail's in-memory mail, the
-  agentic Dev UI not showing the intake, `IncompatibleClassChangeError` on a live-reloaded `Flow`
-  bean).
+  panel, Langfuse, the agentic and Flow Dev UIs), and the caveats that bite in a live demo
+  (GreenMail's in-memory mail, `IncompatibleClassChangeError` on a live-reloaded `Flow` bean).
 - `images/arch.png` — the hand-drawn overview of the business flow, framed as "Code I write" vs
   "Is this code?", embedded at the top of README.md's Architecture section with
   `docs/claim-chat-flow.png` below it as the detailed complement. It is a **source-less raster**
@@ -93,7 +92,7 @@ Supporting docs:
 All Maven commands run from the repository root via the wrapper.
 
 ```bash
-# Dev mode (OpenAI, default) — requires OPENAI_API_KEY (and COHERE_API_KEY for judge/sentiment)
+# Dev mode (OpenAI, default) — see Environment variables for OpenAI, Cohere and Gemini keys
 ./mvnw quarkus:dev
 
 # Dev mode against a local Ollama
@@ -112,8 +111,8 @@ All Maven commands run from the repository root via the wrapper.
 ./mvnw verify
 
 # Exercise the drift-detection tests (otherwise skipped — see Testing below).
-# Needs a reachable Langfuse with populated datasets.
-./mvnw verify -Dquarkus.test.profile=drift
+# Needs real OpenAI and Cohere keys and a reachable Langfuse with populated datasets.
+./mvnw verify -Dquarkus.profile=drift -Dquarkus.test.profile=drift -Dtest=DriftDetectionTests
 
 # Build, skipping tests
 ./mvnw package -DskipTests
@@ -184,14 +183,13 @@ long-running feature branch whose PRs should run CI too (as `gh216-email-intake`
 `pull_request` trigger, and removed again once it merges.
 
 **CI supplies Ollama as a GitHub service container,** `ollama/ollama` on `localhost:11434`, with
-`granite4:micro` and `snowflake-arctic-embed` pulled in a step before the build. Both profiles reach
+`granite4:micro`, `qwen3:4b` and `snowflake-arctic-embed` pulled before the build. Both profiles reach
 it: `%ollama-openai` points there explicitly, and `%ollama` falls back to the Ollama extension's
 default `base-url` because the workflow passes
 `-Dquarkus.langchain4j.ollama.devservices.enabled=false` — **on the `ollama` leg only**, since
 `quarkus-langchain4j-ollama` (and so its Dev Service) isn't even on the classpath under `ollama-openai`
-([#290](https://github.com/edeandrea/non-deterministic-no-problem/issues/290)). That flag is the only
-CI-specific config — everything else, including the model id, is in `application.yml`, so local runs
-and CI exercise the same thing.
+([#290](https://github.com/edeandrea/non-deterministic-no-problem/issues/290)). See the
+[local verification commands](README.md#running-both-ollama-builds) for the same models and placeholder keys.
 
 Don't re-enable the Dev Service in CI. It recreates its container once per augmentation (once per
 test profile in a full `verify`) and shuts the previous one down, so an app whose build-time config captured an
@@ -463,7 +461,7 @@ The three evaluation tiers (see `langfuse-evaluation.md` for the full rationale)
 1. **Per-trace** — native Langfuse LLM-as-a-Judge. `LangfuseEvaluationInitializer` programmatically
    creates the Langfuse model, LLM connection, score config, evaluator, and evaluation rule on a
    `StartupEvent`, gated on `initialize-on-startup`. It uses the `LangfuseOperations` layer
-   (`createIfAbsent` / `upsert` / `findByName`) from quarkus-langfuse, dropping to the raw
+   (`createIfAbsent` / `upsert` / `findByName`) from Quarkus AI Telemetry's Langfuse extension, dropping to the raw
    `langfuse.api()` client only for the evaluator update call, which the operations layer does not
    cover. `createEvaluationRule` installs two `NONE_OF` filters on the rule: `environment` not in
    (`langfuse-llm-as-a-judge`, `llm-as-judge`) — which is what stops the judge from scoring its own
@@ -547,9 +545,9 @@ events and never call an adapter. The intake's only link to it is an instance me
 imports `ai.scoring`.
 
 - **Core:** `ConversationContext` (`currentId`, `enter`, `callIn`; the id is OTel baggage under
-  `CONVERSATION_ID_KEY` = `gen_ai.conversation.id`), `ConversationIdSpanProcessor` (copies the baggage entry onto every
-  span at `onStart`, read from the parent context; the same value quarkus-langfuse's processor writes, so Tempo and the
-  tests see it with Langfuse export off), `ConversationEndedEvent` and `ConversationEvents` (`fireAsync`, logging any
+  `CONVERSATION_ID_KEY` = `gen_ai.conversation.id`), `ConversationIdSpanProcessor` (copies the parent context's baggage entry
+  onto every span at `onStart` so Tempo and tests see the same ID even with Langfuse export off),
+  `ConversationEndedEvent` and `ConversationEvents` (`fireAsync`, logging any
   observer failure).
 - **Adapters:** `chat` (`ConversationalBaggageHandler`, chat scopes) and `flow` (below). The agentic sub-workflows need none.
 - Quarkus 4 restores the previous OpenTelemetry context when a propagated task ends. `OtelContextLeakGuardTests` covers both pool threads and inline execution.
@@ -588,14 +586,17 @@ imports `ai.scoring`.
     `IntakeActivityEvents.into(registry)` (test; it builds the package-private `IntakeMetrics` over that `MeterRegistry`) for its `IntakeActivities`. An annotation couldn't carry the tags, which the code computes (an outcome, a template, a status).
   - Log lines from a step carry `traceId`/`spanId` in the MDC (Quarkus does that). Flow's own lifecycle logs don't (quarkus-flow#1013).
   - Flow's persistence emits about 58 root traces per run. They are kept and unsampled.
-  - **`ClaimsMailboxAgent`'s `extends MonitoredAgent` is commented out**, with `AgentMonitorConfigurer` (which set the monitor's retention to 0
-    unless `LaunchMode.DEVELOPMENT`; the monitor otherwise keeps every execution, correspondence included, forever) and its test, so the
-    agentic Dev UI doesn't show the intake. The monitor throws `No ongoing parent invocation found` for the parallel extraction agents
-    (langchain4j/langchain4j#6885), and `ComposedAgentListener` stops at the first listener that throws, in `HashSet` order
-    (langchain4j/langchain4j#6913). In the boots where the monitor came first, Flow's `FlowAgentContextListener` never activated the run's
-    OTel context on those agents' threads, and their spans lost the run's trace and conversation id (`IntakeSpanPropagationTests` failed in
-    some boots only). Restore all three together once the fixes are released: `.tasks/05-gh216-agentic-email-intake/PLAN.md`, 2c item 6.
-  - `%test` sets `quarkus.langfuse.otel.enabled: false` (build time; only the span processor goes), re-enabled in `org.parasol.testing.LangfuseExportTestProfile`.
+  - **`ClaimsMailboxAgent` extends `MonitoredAgent`** so the agentic Dev UI can show each execution.
+    The monitor captures correspondence in agent inputs. Before the inbox watcher starts, `AgentMonitorConfigurer`
+    sets `maxRetainedSessions` to zero outside `LaunchMode.DEVELOPMENT`. Check launch mode because both Ollama
+    dev commands activate the `prod` profile. Dev mode keeps the library default (100 session IDs each for
+    successful and failed executions in 1.25.0-beta35). The agent call ends before Flow waits for review.
+    `AgentMonitorConfigurerTests` checks that the monitor is empty at that point in test mode.
+    On upgrades, run `ClaimExtractionWorkflowTests`, `AgentMonitorConfigurerTests` and `IntakeSpanPropagationTests`
+    together across independent boots. Check the logs for listener errors even when all tests pass.
+    See the [restoration checks](.tasks/gh326-quarkus4-follow-ups/PLAN.md#agent-monitor-restoration).
+  - `%test` disables the Langfuse span processor at build time with `quarkus.ai-telemetry.langfuse.otel.enabled=false`.
+    `org.parasol.testing.LangfuseExportTestProfile` re-enables it.
   - Metrics: `claim.intake.emails{outcome}`, `.claim.status.transitions{status}`, `.replies{template}`, `.review.decisions{decision}`, the `.review.wait` timer,
     `.failures{stage,exception,outcome}` (`outcome` is `fatal` for a run that faulted with nothing picking its claim up, `recovered` when something did: a decision that couldn't be applied (the claim goes back in review) or whose email couldn't be sent (`ReviewDecisionSteps` fires these, since neither reaches `IntakeFailureHandler`), or a faulted run whose review `ReviewRecoverer` handed to a new run (`IntakeFailureListener` passes that outcome to `IntakeFailureHandler.handle`). So a rising `fatal` means claims are faulting with nothing left handling them; `stage` is `fetch`, `move`, `agent`, `persist`, `reply` or `unknown`: the mailbox throws `MailboxMoveException` for a change and the reply sender wraps every send failure or timeout in `ReplyFailedException`, so the stage names the operation, not the library underneath), gauges `.reviews.pending` (a DB count) and `.watcher.connected`, counter `.watcher.reconnects`.
     `.emails` counts what finally became of an email, exactly once: `FileEmailStep` fires `EmailHandled` as the email is filed (every reply path ends there; a run that
@@ -630,7 +631,7 @@ Model names are configured in `src/main/resources/application.yml` and resolve p
 | `politeness` | `PolitenessService` | `gpt-6-luna` |
 | `session-sentiment` | `SessionSentimentService` | Cohere `command-r7b-12-2024` via its OpenAI-compatible endpoint |
 | `judge` | `EvaluatorAgent` (drift detection) | Cohere `command-r7b-12-2024` via its OpenAI-compatible endpoint |
-| `claim-intake` | The email intake agents (#216): `ClaimSummaryAgent`, `ClaimSentimentAgent`, `IncidentDetailsAgent` | `gpt-6-luna` |
+| `claim-intake` | `EmailClassifierAgent`, `ClaimFollowUpAgent`, `ClaimSummaryAgent`, `ClaimSentimentAgent`, `IncidentDetailsAgent` and `ClaimResolver` | `gpt-6-luna` |
 
 Note the Cohere models are reached through the **OpenAI** extension pointed at
 `https://api.cohere.ai/compatibility/v1` with `COHERE_API_KEY` — there is no Cohere-specific
@@ -700,10 +701,10 @@ The two Ollama profiles are **not** equivalent:
 
 ### The zero-unrecognized-keys invariant
 
-**A clean boot logs no `Unrecognized configuration key` warnings** ([#290](https://github.com/edeandrea/non-deterministic-no-problem/issues/290)).
+**Boot and packaging must log zero unrecognized configuration warnings** (both `key` and `property`) ([#290](https://github.com/edeandrea/non-deterministic-no-problem/issues/290)).
 One appearing is a real finding — a typo or a missing extension — not noise to read around. There is no suppression
 switch: `quarkus-core` declares only `quarkus.config.fixed-at-build-time` and `quarkus.config.sources.system-only`,
-and muting the `io.quarkus.config` logger would just hide the next real typo. Four structural rules keep it true:
+and muting the `io.quarkus.config` logger would just hide the next real typo. Five structural rules keep it true:
 
 - **Application config lives outside the `quarkus.` namespace** — `parasol.*` and `aiscoring.*` (enforced: `CodingConventionArchTests` requires every `@ConfigMapping` prefix to be `parasol…` in `org.parasol` and `aiscoring…` in `ai.scoring`, and forbids `@ConfigProperty` from naming a `parasol.*` or `aiscoring.*` key). Quarkus builds its
   known-key model for `quarkus.` from extension metadata (`META-INF/quarkus-config-doc/quarkus-config-model.json` in
@@ -713,6 +714,10 @@ and muting the `io.quarkus.config` logger would just hide the next real typo. Fo
   under `%ollama` because `quarkus-langchain4j-ollama` is only a dependency under the `ollama` Maven profile; at root
   level it warned 21 times on every other build. `%ollama-openai` reads the two model ids it needs through
   `parasol.models.ollama.*` instead of the extension's own root, since that root doesn't exist there.
+- **Scope LGTM settings to the dev process.** The `provided` LGTM extension contributes its build-time configuration
+  in the dev application model. Packaging omits it, so `quarkus:build` warns about both properties at the YAML root.
+  The shared `quarkus-maven-plugin` supplies `environmentVariables` to `quarkus:dev`. The `build` goal ignores them.
+  A `%dev` block would miss both Ollama profiles, which run dev mode with `prod` active.
 - **A moved or profile-scoped node needs its indentation double-checked, not just a grep for the old key.** A
   mis-indented YAML node silently becomes a sibling of the wrong parent instead of a parse error — a grep for the old
   key passes, and a *new* unrecognized key quietly takes its place. Confirm with a real boot (`quarkus:dev` is cheaper
@@ -724,13 +729,17 @@ and muting the `io.quarkus.config` logger would just hide the next real typo. Fo
   an always-active root block into `%ollama` broke the `%drift` profile's augmentation this way, since `%drift`
   replaces the config profile outright and neither `%ollama`'s nor `%test`'s provider pins apply there. The fix is a
   root-level, unconditional `provider: openai` pin for every such model, overridden inside `%ollama` only where it
-  needs to be. **A local smoke boot under one config profile (`quarkus:dev`, a single test class) does not exercise
-  every profile a CI matrix leg does** — `%drift` and `%langfuse-ocp` only build under `./mvnw verify`, so this one
-  surfaced from CI, not a local check.
+  needs to be. **Run both complete builds.** A single test class can miss augmentation of other profiles,
+  including the gated drift tests.
+
+Search each complete `clean verify` log with `grep -inE 'Unrecognized configuration (key|property)'`.
+Check that `quarkus:4.0.2:build` ran before interpreting an empty result. The original LGTM warnings
+appeared only during packaging. See the [verification record](.tasks/gh326-quarkus4-follow-ups/PLAN.md#task-05--full-builds).
 
 ### Configuration profiles
 
-`src/main/resources/application.yml` is the single config source. Notable profiles:
+`src/main/resources/application.yml` defines the application profiles. Maven also supplies dev process settings
+in `pom.xml`, including the two LGTM variables described under [Observability](#observability).
 
 | Profile | Purpose |
 |---|---|
@@ -808,9 +817,8 @@ deploys the app with `-Dquarkus.profile=openshift`. It ends by printing the Roun
   - **This is UID-specific, not universal.** A plain `docker`/`podman run` of the same image is fine: as root the
     delete succeeds and the plugin is replaced by a fresh download. Don't expect to reproduce it locally, and
     don't expect an image bump to remove the need for the env var.
-  - Dev mode runs the same image: `quarkus.observability.lgtm.image-name` (root level in `application.yml`) is pinned
-    to `docker.io/grafana/otel-lgtm:0.38.1`, like `dependencies.yml`. **Change both together.** Quarkus 3.40's default
-    is `0.24.0` (Grafana 12), which is why dev used to differ from the cluster.
+  - Keep the `grafana/otel-lgtm:0.38.1` image in `dependencies.yml` in sync with
+    `QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME` in `pom.xml`. Quarkus 4.0.2 defaults to `0.31.0`.
 - **The two PVC-backed Deployments (`grafana-lgtm`, `non-deterministic-db`) use `strategy: Recreate`.** Their PVCs
   are `ReadWriteOnce`, so a rolling update deadlocks: the new pod can't attach the volume until the old one
   releases it, and the old one isn't terminated until the new one is ready (`Multi-Attach error for volume …`,
@@ -876,22 +884,18 @@ deploys the app with `-Dquarkus.profile=openshift`. It ends by printing the Roun
 Under `-Pollama` none of these are required — the OpenAI and Cohere keys are stubbed to `changeme`
 and `LangfuseEvaluationInitializer` is switched off.
 
-Under `-Pollama-openai` nothing is stubbed, but which keys you actually need depends on the goal,
-because the Maven profile sets **two different Quarkus profiles**:
-- `quarkus:dev` and the packaged app run under `quarkus.profile=ollama-openai,prod`, so
-  `COHERE_API_KEY` is needed for `session-sentiment`/`judge` and `GEMINI_API_KEY` is needed because
-  startup initialization stays enabled.
-- `./mvnw test` / `./mvnw verify` run under `quarkus.test.profile=ollama-openai,test` (forced on
-  surefire and failsafe), and `%test` sets `initialize-on-startup: false` and `score-session: false`
-  — so the initializer and session scorer are inert and **neither `COHERE_API_KEY` nor
-  `GEMINI_API_KEY` is required for the build**. That is why CI passes with only a stubbed
-  `OPENAI_API_KEY`.
+Under `-Pollama-openai`, the OpenAI client needs a nonempty `OPENAI_API_KEY` even for local Ollama.
+- `quarkus:dev` and the documented packaged launch use `quarkus.profile=ollama-openai,prod`.
+  `COHERE_API_KEY` supplies `session-sentiment` and `judge`. Startup initialization needs `GEMINI_API_KEY`.
+- Surefire and Failsafe use `quarkus.test.profile=ollama-openai,test`. The `%test` defaults disable
+  session scoring and initialization. `LangfuseExportTestProfile` enables both with a stub Gemini key
+  and WireMock for the Cohere models. CI sets all three environment variables to `change-me`.
 
 ### Observability
 
 OpenTelemetry + Micrometer. Dev mode uses the LGTM dev service (Grafana/Loki/Tempo/Prometheus).
 The `grafana/otel-lgtm` image ships Prometheus as its metrics store, not Mimir, despite the "M" in LGTM.
-Traces are also exported to Langfuse via the `quarkus-langfuse` extension.
+Traces are also exported to Langfuse via the `quarkus-ai-telemetry-langfuse` extension.
 
 **Two Grafana dashboards**, in `src/main/resources/META-INF/grafana/` (dev mode provisions every
 `grafana-dashboard-*.json` there at Dev Service startup, via `io.quarkus.observability.testcontainers.GrafanaUtils`; on the
@@ -906,20 +910,26 @@ cluster the ConfigMaps in *OpenShift deployment* do), linking to each other:
   `.*\.${ai_service:regex}`). `gen_ai_client_estimated_cost_total` and `tool_guardrail_invoked_total` are named by the translation
   rules, never seen: an Ollama model has no price and no tool call ran.
 - **The panels query the OTLP-translated names.** Metrics reach Prometheus by OTLP push only (the OTel bridge,
-  `quarkus-micrometer-opentelemetry`): dots become `_`, counters get `_total`, timers are `…_milliseconds_{bucket,count,sum}`
-  (milliseconds, not seconds), summaries `…_<unit>_*`. A series appears only after its first increment.
-- **The dev scrape is off** (`quarkus.observability.lgtm.force-scraping: false`, root level). `quarkus-micrometer-registry-prometheus`
-  brings a class the dev service treats as a reason to scrape `/q/metrics`, and its opt-out only knows `micrometer-registry-otlp`,
-  so every counter arrived twice (pushed and scraped) and `sum by` read double. `/q/metrics` still answers; nothing reads it.
-- **The intake's timers and summaries have explicit buckets** (`IntakeMetrics`' constants, `serviceLevelObjectives`; not
-  `publishPercentileHistogram`, which is ~70 buckets per series). Without them the bridge exports the SDK's default
-  0 to 10 s millisecond boundaries and a review wait of hours lands in `+Inf`.
+  `quarkus-micrometer-opentelemetry`): dots become `_`, counters get `_total`, timers are `…_seconds_{bucket,count,sum}`,
+  and summaries are `…_<unit>_*`. Quarkus 4.0.2 sets the bridge's base time unit to seconds, so duration panels
+  use Grafana's `s` unit. Guardrail percentiles use `guardrail_timed_percentile_seconds`. A series appears only after its first increment.
+- **The dev scrape is off.** The shared Maven plugin sets `QUARKUS_OBSERVABILITY_LGTM_FORCE_SCRAPING=false`
+  alongside `QUARKUS_OBSERVABILITY_LGTM_IMAGE_NAME`. Keep `quarkus-micrometer-registry-prometheus` for
+  `/q/metrics`. Scraping it into LGTM would duplicate the bridge's OTLP metrics. For dev launches that bypass Maven,
+  set both variables in the [dev run configuration](README.md#observability). To verify delivery, check
+  Prometheus targets and the increase in `http_server_requests_seconds_count` across OTLP exports.
+  The [three dev runs](.tasks/gh326-quarkus4-follow-ups/PLAN.md#task-02--lgtm-configuration-and-otlp-delivery)
+  each showed zero scrape targets and exactly three additional GETs on one series after three requests.
+- **Histogram queries need finite buckets.** `IntakeMetrics` sets explicit `serviceLevelObjectives` on intake timers
+  and summaries. `DashboardTimerFilter` supplies defaults for the three extension timers charted with p50/p95.
+  The model and AI service timers span 10 ms to 10 min. Flow workflow durations span 1 s to 7 days to include review waits.
+  Without those boundaries the bridge exports only `+Inf` for these timers, leaving `histogram_quantile` unable to
+  estimate a percentile.
 - **`GrafanaDashboardTests`** (plain JUnit over the two resources) fails when a `claim.intake.*` meter in `IntakeMeterSchema`
   (shared with `IntakeMetricsTests`) has no panel, a panel's datasource isn't uid `prometheus`, a panel id repeats, the
-  dashboards don't link to each other, or a query groups by an identifying label. **A new intake meter needs a panel.**
-- **Flow's own bundled dashboard ("Quarkus Flow") is empty in dev and on the cluster, on purpose:** it queries the scrape
-  names, and the intake dashboard's Workflow row replaces it. Dev also shows the four Quarkus built-ins ("Quarkus Micrometer
-  OpenTelemetry" covers JVM, HTTP and Agroal). AI quality observability beyond the metrics is Langfuse (see *AI quality layer*).
+  dashboards don't link to each other, a duration panel uses the wrong unit, or a query groups by an identifying label. **A new intake meter needs a panel.**
+- **Use the intake dashboard's Workflow row for `claim-intake`.** Dev also provisions Flow's bundled dashboard
+  and the Quarkus built-ins ("Quarkus Micrometer OpenTelemetry" covers JVM, HTTP and Agroal). AI quality observability beyond the metrics is Langfuse (see *AI quality layer*).
 
 ## Testing
 
@@ -930,11 +940,11 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
   for guardrail tests.
 - REST Assured for REST; the websocket chat-routes client (`WebsocketChatRoutes.newClient(...)`)
   for chat tests (`ClaimWebsocketChatBotTests`).
-- Playwright E2E tests in `org.parasol.ui`, extending the `@WithPlaywright` `PlaywrightTests` base
+- Playwright E2E tests in `org.parasol.ui`, extending the `@UiPlaywright` `PlaywrightTests` base
   class (records video to `target/playwright`). They all share `UiTestProfile` (one boot): Quinoa's `EnableAndRunTests`
   overrides, plus un-stubbing `parasol-chat` and the embedding model back to real (with real Easy RAG ingestion at boot,
   because `ClaimsDetailPageTests.pageLoads` talks to the real chat bot) via the `parasol.models.*` indirection (see
-  *Models* below). `claim-intake` needs no override here: the `%test` config profile already pins it on WireMock, the
+  [Models](#models)). `claim-intake` needs no override here: the `%test` config profile already pins it on WireMock, the
   same as every other test. WireMock itself is connected globally (`org.parasol.testing.GlobalTestResources`), not per
   profile.
   - **`ClaimReviewPanelPageTests`** is why `claim-intake` stays on WireMock there: the review
@@ -976,8 +986,8 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
   `@EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")` and
   `@EnabledIfEnvironmentVariable(named = "COHERE_API_KEY", matches = ".+")`. The annotation also
   nests `DriftTestProfile implements QuarkusTestProfile`, which returns the `drift` config profile.
-  Practical consequence: these tests need the `drift` profile **and** real OpenAI *and* Cohere keys,
-  so they can never run in CI, which only supplies a stubbed `OPENAI_API_KEY=change-me`.
+  The CI matrix selects `ollama` or `ollama-openai`, so the drift tests are skipped. The placeholder
+  keys satisfy the nonempty checks but cannot authenticate a real drift run.
 - `NotificationServiceTests.emailSendsWhenUserExists` is `@DisabledIfSystemProperty(named =
   "quarkus.test.profile", matches = ".*ollama-openai.*")` — it runs everywhere **except** the
   `%ollama-openai` leg. It is the only test that drives the real `GenerateEmailService` through all
@@ -1005,15 +1015,15 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
 - **Every distinct `@TestProfile` class is a full application boot.** Quarkus restarts the application, and with it the Dev
   Services (Postgres, GreenMail, Langfuse, WireMock), whenever the profile class changes, which is most of this suite's
   run time. Quarkus already runs the classes grouped by profile (`QuarkusTestProfileAwareClassOrderer` is registered as a
-  global `ClassOrderer` by default; `quarkus.test.class-orderer` sets its secondary order), so the number of boots is the
-  number of distinct profiles. **Don't add a profile for one test;** a test whose config is additive belongs in the `%test`
-  config profile (the bare group) or an existing `@TestProfile`.
-  **A change in a class's test resources is a boot too.** Quarkus compares each class's set of `@QuarkusTestResource`s
-  (`TestResourceManager.testResourcesRequireReload`), and `@ConnectWireMock` and `@WithPlaywright` are both test resources.
+  global `ClassOrderer` by default; `quarkus.test.class-orderer` sets its secondary order), so classes with matching resources
+  can share a boot within each profile. **Avoid adding a profile for one test.** Put additive configuration in the
+  `%test` config profile (the bare group) or an existing `@TestProfile`.
+  **A change in test resources can also trigger a restart.** Quarkus compares each class's resources from
+  `@QuarkusTestResource` and `@WithTestResource` (`TestResourceManager.testResourcesRequireReload`).
   WireMock and Toxiproxy are registered once, globally, by `org.parasol.testing.GlobalTestResources` (a plain holder class
   carrying `@QuarkusTestResource(WireMockServerConnector.class)` and `@QuarkusTestResource(ToxiproxyTestResource.class)`
-  directly — **not** `@ConnectWireMock`), so every test class in the module gets the identical reload key regardless of
-  profile, and `WireMock`/`Toxiproxy` fields are still injected. **This keeps the boot count from fragmenting on these two
+  directly — **not** `@ConnectWireMock`), so these two resources contribute the same entries to every class's
+  reload key, and `WireMock`/`Toxiproxy` fields are still injected. **This keeps the boot count from fragmenting on these two
   resources — it does not mean their Dev Service containers survive across boots.** Measured directly (2026-11-03,
   `-Pollama verify` log): both the WireMock Dev Service and the Toxiproxy container restart once per boot (3 times total)
   regardless of this `GLOBAL` scope, because a `@TestProfile` change still forces a new `FacadeClassLoader`/augmentation,
@@ -1030,16 +1040,25 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
   otherwise see it (it explicitly skips annotation types in `keepTestResourceAnnotation`). With no profile class for the
   default test group there is nowhere to hang `@ConnectWireMock`, so `WireMockServerConnector` is registered directly.
   Filed upstream as [quarkusio/quarkus#58084](https://github.com/quarkusio/quarkus/issues/58084) — revert to
-  `@ConnectWireMock` on the holder once that's fixed. **The Playwright classes now share one boot:** `@WithPlaywright` has
-  the array attribute `args()`, and the JDK annotation proxy clones a non-empty array on every read, so the default
-  `{"--disable-gpu"}` gave each of the five UI classes a different reload key. `PlaywrightTests` sets `args = {}` (an
-  explicitly empty array isn't cloned) as a workaround. quarkusio/quarkus#56443 (4.0.0.Beta1) was the first attempted fix
-  but didn't override `toString()` (what `getReloadGroupIdentifier` actually joins on), so it didn't help; the real fix is
-  [quarkusio/quarkus#57464](https://github.com/quarkusio/quarkus/issues/57464)
-  ([PR #57465](https://github.com/quarkusio/quarkus/pull/57465), milestone 4.0.0.Beta2, carries the `triage/backport-3.40`
-  label for a queued-but-unreleased 3.40.x backport). Restore the real `args` default once a 3.40.x with that backport
-  ships — see [#286](https://github.com/edeandrea/non-deterministic-no-problem/issues/286).
-  There are **three** profiles (four with the gated-off drift tests), so **three boots** in a full `verify`:
+  `@ConnectWireMock` on the holder once that's fixed.
+
+  **Keep all five Playwright classes on one boot per Maven profile.** Quarkus 4.0.2 compares and renders array-valued
+  resource settings by content ([#57465](https://github.com/quarkusio/quarkus/pull/57465)), so the default
+  `--disable-gpu` argument works again. Quarkus Playwright 4.0.1 separately added `restrictToAnnotatedClass = true`
+  ([#265](https://github.com/quarkiverse/quarkus-playwright/pull/265)). A direct `@WithPlaywright` on the base class
+  therefore forces a restart for each subclass, even with identical settings.
+
+  [`@UiPlaywright`](src/test/java/org/parasol/ui/UiPlaywright.java) registers a `MATCHING_RESOURCES` resource on
+  `PlaywrightTests`. Quarkus 4.0.2 looks only one level deep for resource annotations. The resource reads the fixed
+  `@WithPlaywright` settings from the wrapper and passes them to the same `QuarkusPlaywrightManager` that handles
+  Dev Services context, startup, injection and shutdown. Recheck discovery after
+  [#58225](https://github.com/quarkusio/quarkus/pull/58225). Remove the wrapper when the extension shares a boot
+  for identical settings, isolates different settings and leaves unrelated tests free of Playwright.
+
+  Expect **three application starts and three stops** in each standard Ollama `verify` run. Surefire can
+  announce `ClaimImagesPageTests` before the Langfuse export profile shuts down. Count from the next Quarkus
+  startup through the `RoundcubeClaimIntakeE2ETests` summary. No shutdown should occur in that interval.
+  The three groups are
   - **none** (the bare `%test` group): everything whose models are stubbed or never called — the intake tests, the tests
     of what the intake stores, `DriftDetectionOutputGuardrailTests`, `LangfuseDatasetSampleLoaderTests`,
     `DriftDetectionChatRouteExceptionHandlerTests`, and every other class with no `@TestProfile`. The model stubbing
@@ -1051,14 +1070,15 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
     and this group is one boot shared by every intake test class (and everything else with no `@TestProfile`, ~54 classes
     total). Today none do; every agent runs as a real bean against WireMock, which is what keeps the whole topology on the
     tested path. A test that must mock one needs its own `@TestProfile`, and another boot.
-  - **`org.parasol.ui.UiTestProfile`**: every Playwright test (see above). It also starts Roundcube, and disables the
-    Langfuse Dev Service (`quarkus.langfuse.devservices.enabled: false`) since no UI test touches `LangfuseOperations` —
-    without it the Dev Service's six-container stack (Postgres, ClickHouse, Redis, MinIO, Langfuse, Langfuse-worker)
-    started here for no reason, costing ~20-30s.
   - **`org.parasol.testing.LangfuseExportTestProfile`** (`implements QuarkusTestProfile` directly — the `%test` stubbing
     applies on its own, with no superclass needed): the build-time Langfuse exporter (`AI_ONLY`), session scoring, dataset
     creation and startup initialization, for `LangfuseSessionScoringServiceTests` and `IntakeLangfuseDeliveryTests`. The
     intake never ends a chat scope, so its runs aren't scored.
+  - **`org.parasol.ui.UiTestProfile`** runs every Playwright test. It starts Roundcube and disables the
+    Langfuse Dev Service (`quarkus.ai-telemetry.langfuse.devservices.enabled=false`), saving six containers.
+    Closing a chat still triggers an observation lookup before `LangfuseSessionScoringService` checks
+    `score-session`. The UI profile's placeholder URL (`localhost:0`) explains the background
+    `Failed to fetch observations` warnings. The scorer recovers with an empty list.
 - **C1 — multiple active profiles resolve right-to-left, the opposite of intuition.**
   `io.smallrye.config.ProfileConfigSourceInterceptor` reverses the profile list before resolving, and the pom sets
   `quarkus.test.profile=ollama,test` / `=ollama-openai,test`, so **`%test` always wins over `%ollama` and
@@ -1157,7 +1177,8 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
     assertions (`NotificationServiceTests.assertNoEmailSent` checks `allMessages()` is empty).
   - `GreenMailMailboxTests` covers the helper with the app's own `Mailer`, no LLM: mailbox isolation and purge.
 - **Dashboard tests** (`org.parasol.intake.observability`): `GrafanaDashboardTests` and the `IntakeMeterSchema` it shares with
-  `IntakeMetricsTests` (see *Observability*). `IntakeMetricsTests` also pins each timer's and summary's bucket boundaries.
+  `IntakeMetricsTests` (see *Observability*). `IntakeMetricsTests` pins the intake's bucket boundaries.
+  `DashboardTimerFilterTests` checks that AI and Flow timers get finite buckets and that explicit settings take precedence.
 - **Claims mailbox tests** (`org.parasol.intake.mailbox`): `ClaimsMailboxTests` sends real MIME messages over SMTP with
   Jakarta Mail (the app's `Mailer` can't build multipart/alternative or set arbitrary headers) and reads them back
   through `ClaimsMailbox`: plain text, HTML-only, alternative, image and skipped attachments, auto-reply, bounce and list headers, quoted
@@ -1217,7 +1238,9 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
     exact exported workflow/task observation IDs, AGENT/CHAIN types, and one session across two traces and separate exports. It shares
     `LangfuseExportTestProfile` (its own `QuarkusTestProfile`, on top of `%test`'s stubbing) with `LangfuseSessionScoringServiceTests`: the build-time Langfuse
     exporter with `AI_ONLY`, LGTM disabled. Session scoring and initialization are on for the other test; the intake never ends a
-    chat scope, so they don't touch its runs. WireMock stubs only model responses. Tempo/Loki/Prometheus delivery is not covered.
+    chat scope, so they don't touch its runs. WireMock stubs only model responses. At shutdown this profile can log
+    `Failed to export metrics` for `localhost:4318`. It enables the OTLP exporter with LGTM disabled, so there is
+    no local metrics receiver. Check [metric delivery in dev mode](#observability) separately.
 - **Intake reply tests** (`org.parasol.intake.reply`): `IntakeTemplatesTests` renders both variants of every template
   without sending (the HTML through jsoup's visible text, so both get the same assertions): greetings, missing items,
   attachment notes, HTML escaping, and the no-leak checks against every seeded claim. `IntakeReplySenderTests` sends
@@ -1249,54 +1272,51 @@ Test layout mirrors main: `src/test/java/org/parasol/...` and `src/test/java/ai/
   - `IncidentDetails` treats a blank string or the literal `"null"` (any case) as absent for every string field, in its compact
     constructor: `qwen3:4b` writes `"null"` for what the email doesn't say, which used to reprompt on the time and pass as a policy
     number or location.
-- **Agentic gotchas (quarkus-langchain4j 1.14.2):**
-  - `@ModelName` must sit on the `@Agent` **method**; on the interface it's silently ignored and the agent uses the
-    default model. Also set `@RegisterAiService(modelName = ...)` to the same name: the core extension reads only that
-    attribute when it registers the AI service, so without it the build asks for the default chat model, which is
-    ambiguous (and fails) under `-Pollama`, where both `ollama` and `openai` are on the classpath.
-  - A workflow's own parameters only pass the build's "No agent provides an output key" check if the workflow interface
-    is `@Inject`-ed somewhere **in `src/main`**. `AgentStep` injects `ClaimsMailboxAgent`, which does it.
-  - **A `null` agent input counts as missing** (`MissingArgumentException`), so "no matched claim" is
-    `MatchedClaim.none()`, and `extractedSoFar` is an all-`null` `IncidentDetails`. For a pending claim `ClaimFields.extractedSoFar` derives `incidentDescribed` from the requested items (`false` if `INCIDENT_DESCRIPTION` was requested), because the summary is never blank.
-  - **A nested workflow's `@ErrorHandler` doesn't apply under a root:** sub-agents run in the root's agentic scope,
-    whose error handler is the root's. `ClaimsMailboxAgent` delegates to `ClaimExtractionWorkflow`'s handler.
-  - **An `@Output` method on a router reads the scope** (`AgenticScope` parameter): one parameter per branch output
-    would throw for the branches that didn't run.
-  - **The status tool is scoped through `InvocationParameters`**, not a tool argument, so the model can't pick another
-    claim. The root's `@BeforeCall` (`ClaimsMailboxAgent.scopeStatusToolToMatchedClaim`) writes
-    `ClaimStatusTools.scopedTo(matchedClaim)` into the scope's execution context, where langchain4j-agentic fills
-    `ClaimFollowUpAgent`'s `InvocationParameters` parameter from; it's never a prompt variable, and callers don't pass it.
-    Before quarkus-langchain4j 1.15.0 the build check rejected that parameter unless the root took one too
-    (quarkiverse/quarkus-langchain4j#2950, fixed by #2951).
-  - **An agent that throws used to leave its Flow-generated agentic run unended (quarkus-flow 1.2.0), fixed upstream in
-    1.3.0.** LangChain4j never told `FlowPlanner` that an agent failed, so the continuation the generated workflow's
-    task joined on (`AgenticFlow.executeAgent`) never completed: the run stayed active, **a worker thread stayed
-    blocked forever**, and its rows (agentic scope included, so the correspondence text) stayed in Flow's tables.
-    `cancel()` deleted the rows but couldn't release the thread (`join()` ignores interrupts). quarkus-flow
-    [#1095](https://github.com/quarkiverse/quarkus-flow/pull/1095) (the user's own PR, fixing
-    [#1096](https://github.com/quarkiverse/quarkus-flow/issues/1096)) fixes it from `FlowAgentContextListener`, which
-    sees every agent's failure, not just the root's — so task 09b (2026-10-26) deleted the app-level workaround this
-    repo carried (`AgenticWorkflowRuns`, `FailedAgenticSystemListener`, `ClaimsMailboxAgent.endFlowRunsOnFailure()`).
-    `FailedAgenticSystemTests` (renamed from `FailedAgenticSystemListenerTests`) is kept unchanged as the regression
-    guard (no new agentic run rows, no thread blocked in `AgenticFlow.executeAgent`), and passes against 1.3.0.
-    `ClaimExtractionWorkflowTests.malformedJsonThatIsNeverFixedStillFailsTheRun`'s leak (it calls the extraction
-    workflow directly, without the root's listener) is fixed too, since the upstream fix isn't root-only — verified
-    2026-10-26.
-  - **`quarkus.flow.validation.input.enabled` (on by default since quarkus-flow 1.3.0, quarkiverse/quarkus-flow#1077)
-    is turned off app-wide** (`application.yml`). The generated schema for `ClaimsMailboxAgent` /
-    `ClaimExtractionWorkflow` marks every field of every record in the agent topology `required`, with no
-    nullable/`Optional` support, including fields that are the agentic system's own not-yet-computed outputs and
-    `InvocationParameters` (which `langchain4j-agentic` deliberately keeps out of `AgenticScope.state()`, so it's
-    never actually present to validate against). There is no per-workflow scoping for the flag, so turning it off is
-    app-wide; `ClaimIntakeFlow`'s own `IntakeRun` input is unaffected either way. Filed upstream as
-    [quarkiverse/quarkus-flow#1111](https://github.com/quarkiverse/quarkus-flow/issues/1111), fixed in 1.4.0
-    (#1115, #1134). **It stays off on 1.4.0 for a second reason** (found 2026-11-23): the generated schema lists an
-    enum's constant names (`JandexMethodInputJsonSchema` ignores `@JsonValue`), while `ClaimCategory` and `MissingItem`
-    serialize as their labels (the REST contract), so `ClaimsMailboxAgentTests` and `ClaimExtractionWorkflowTests` fail
-    with `does not have a value in the enumeration ["MULTIPLE_VEHICLE", …]`. Don't change the enums' JSON to suit it;
-    re-enable once a released Flow honors `@JsonValue`
-    ([quarkiverse/quarkus-flow#1180](https://github.com/quarkiverse/quarkus-flow/issues/1180), PR
-    [#1181](https://github.com/quarkiverse/quarkus-flow/pull/1181)).
+- **Agentic gotchas** (Quarkus LangChain4j 2.0.0, LangChain4j Agentic 1.25.0-beta35, Flow 2.0.0-CR1).
+  See the [task 04 results](.tasks/gh326-quarkus4-follow-ups/PLAN.md#task-04--agentic-verification) for the
+  WireMock requests and the experiments behind these rules.
+  - **Keep both model names on each LLM agent.** `AgenticProcessor.extractModelName` reads
+    `@ModelName("claim-intake")` on the `@Agent` method. Moving it to the interface selects the default model.
+    Independently, core's `AiServicesProcessor.chatModelName` reads `@RegisterAiService(modelName = "claim-intake")`
+    for service registration. Omitting that attribute requests the default bean even when the agent calls the
+    named model. Either change fails augmentation under `-Pollama` because the default provider is ambiguous
+    between `ollama` and `openai`. The plain `ClaimResolver` needs only the registration name.
+  - **Root inputs** are user-provided keys. `AgenticProcessor.outputKeyItems` marks root parameters directly and
+    also checks CDI injection points for agents used independently as well as nested. `AgentStep` injects
+    `ClaimsMailboxAgent` to call it. A root no longer needs an injection point just to pass output-key validation.
+  - **Keep the three extraction agents `@Dependent`.** Quarkus builds separate workflows for direct and nested
+    extraction but shares application-scoped leaf agents. Each leaf inherits its parent's listeners. Sharing
+    a leaf lets the mailbox monitor receive direct calls whose parent it never saw, causing
+    `No ongoing parent invocation found`. Flow still propagates spans in beta35, so span assertions alone
+    miss this. `IntakeArchTests` checks the scope. The statelessness settings on `@RegisterAiService` still apply.
+  - **Sentiment reassessment** calls `ClaimSentimentAgent` directly from `ClaimSentimentReassessor`. This
+    triggers the standalone agent warning in the review tests. A reviewer can regenerate sentiment without
+    rerunning classification or extraction.
+  - **Required inputs** with no value or default raise `MissingArgumentException`. Pass `MatchedClaim.none()`
+    and `IncidentDetails.empty()` for a new claim. For pending claims, `ClaimFields.extractedSoFar` derives
+    `incidentDescribed` from the requested items because the summary is never blank. The router's `@Output`
+    reads the selected branch from `AgenticScope` because the other branches supply no outputs.
+  - **Status lookups** use the claim already matched in code. The root's `@BeforeCall`,
+    `scopeStatusToolToMatchedClaim`, writes `ClaimStatusTools.scopedTo(matchedClaim)` into the execution context.
+    `AgentUtil.agentInvocationArguments` supplies that value to `ClaimFollowUpAgent.answerClaimEmail` by position.
+    Quarkus skips `InvocationParameters` in output-key validation and excludes it from template variables.
+    The root needs no extra parameter (quarkiverse/quarkus-langchain4j#2950, #2951). The model calls
+    `findClaimStatus` with `{}` and sees the matched number and status in the tool result.
+  - **The root owns error recovery.** The build warning about the nested `@ErrorHandler` is expected.
+    Direct extraction installs `ClaimExtractionWorkflow`'s handler. Nested extraction shares the root's scope,
+    so `ClaimsMailboxAgent` must delegate explicitly to the same fallback. Without that delegation an invalid
+    date that survives all reprompts fails the nested call. Malformed JSON still fails either way.
+  - **Failed runs** used to strand generated workflows and workers in Flow 1.2.0.
+    [Flow #1095](https://github.com/quarkiverse/quarkus-flow/pull/1095) addressed this in 1.3.0.
+    On 2.0.0-CR1, `FailedAgenticSystemTests` checks for new persisted runs and threads still in
+    `AgenticFlow.executeAgent`. `IntakeSpanPropagationTests` checks conversation isolation and an ended
+    error span with its own exception at each generated workflow level.
+  - **Flow input validation** remains disabled application-wide (`quarkus.flow.validation.input.enabled=false`).
+    The original schema issues involved
+    [missing or nullable inputs](https://github.com/quarkiverse/quarkus-flow/issues/1111) and
+    [enum labels](https://github.com/quarkiverse/quarkus-flow/issues/1180). With validation enabled on
+    2.0.0-CR1, both agent suites passed with the existing `@JsonValue` labels. Check the other workflows
+    separately before removing the global override.
 - **Claim image tests:** `ClaimImageTests` (entity, `@TestTransaction`; plus the email link), `ClaimImageResourceTests` (REST and Problem
   Details), `ClaimCorrespondenceResourceTests` (the transcript endpoint), `ClaimMapperTests` (the mapper called directly on hand-built entities in a `@QuarkusTest`, nothing persisted), `ClaimImageContentTypeTests` (allow-list, no Quarkus), `ClaimImageSeederTests` and the Playwright
   `ClaimImagesPageTests`.
@@ -1384,8 +1404,7 @@ Beyond the global Java/Quarkus style rules in `CODE_STANDARDS.md`, this repo spe
   `aiscoring.interaction-mode: drift-detection`, and it declares `langfuse-ocp` as its
   parent profile — which sets `score-session: false` and disables the OTLP exporter. So whenever
   tier 3 is armed, tier-2 session scoring is off; only tiers 1 and 3 are live under `%drift`.
-- **The quarkus-langfuse operations layer (`LangfuseOperations`) covers broadly, but not
-  everything.** Prefer it (`createIfAbsent`, `upsert`, `findByName`/`findByProvider`, `matching`,
+- **Use the Langfuse operations layer (`LangfuseOperations`)** (`createIfAbsent`, `upsert`, `findByName`/`findByProvider`, `matching`,
   `streamAll`) wherever it exists — it replaced the hand-rolled lookup-then-create helpers and
   pagination loops this app used to carry. The residual gaps that still force `langfuse.api()`:
   - **No `update` on any domain except annotation queue items.** That is precisely why

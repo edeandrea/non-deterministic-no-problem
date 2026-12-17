@@ -20,6 +20,10 @@ import dev.langchain4j.guardrail.OutputGuardrailResult;
 /**
  * Parallel claim extraction workflow that fans out to the summary, sentiment and incident-details agents.
  * <p>
+ * Each leaf agent is {@link jakarta.enterprise.context.Dependent} because it inherits its parent's listeners.
+ * Direct extraction and extraction inside the monitored mailbox need separate instances so the mailbox monitor
+ * only receives events from its own workflow.
+ * <p>
  * The parameters are the workflow's own inputs; the sub-agents read them from the agentic scope by name. There's no
  * {@code @ParallelExecutor}: Flow already runs the fork on Quarkus's {@code ManagedExecutor}, and since quarkus-flow
  * 1.2.0 (quarkiverse/quarkus-flow#1065) it carries the caller's OpenTelemetry context onto the agent threads, which is
