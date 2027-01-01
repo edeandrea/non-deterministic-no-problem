@@ -37,7 +37,7 @@
 				     Remove this import once quarkus-langchain4j manages 1.25 or later. -->
 				<groupId>dev.langchain4j</groupId>
 				<artifactId>langchain4j-bom</artifactId>
-				<version>1.25.0</version>
+				<version>1.25.1</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
